@@ -46,7 +46,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: MagnusPetursson/saga-explorer
-          ref: 4659baa13a6d5d7ee10353e122bbd2e084f8d0af
+          ref: e6c5eaa60670381d11237c6cf03a67a2df7e28ac
           path: explorer
           ssh-key: ${{ secrets.THRIVIDD_EXPLORER_READ_KEY }}
           persist-credentials: false
