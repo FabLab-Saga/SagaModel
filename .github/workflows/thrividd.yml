@@ -1,0 +1,140 @@
+name: Saga Explorer (thrividd)
+on:
+  push:
+    tags: ['web-v*']
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: 'Optional full model commit on main; empty builds the selected ref'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: thrividd-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'FabLab-Saga/SagaModel' && (startsWith(github.ref, 'refs/tags/web-v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    outputs:
+      source: ${{ steps.source.outputs.sha }}
+      website: ${{ steps.source.outputs.website }}
+      build_id: ${{ steps.source.outputs.build_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: model, fetch-depth: 0, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: FabLab-Saga/website, ref: main, path: site, persist-credentials: false}
+      - id: source
+        env:
+          REQUESTED: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$REQUESTED" ]]; then
+            [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$REQUESTED" =~ ^[0-9a-f]{40}$ ]]
+            git -C model merge-base --is-ancestor "$REQUESTED" HEAD
+            git -C model checkout --detach "$REQUESTED"
+          fi
+          echo "sha=$(git -C model rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "website=$(git -C site rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "build_id=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: MagnusPetursson/saga-explorer
+          ref: 4659baa13a6d5d7ee10353e122bbd2e084f8d0af
+          path: explorer
+          ssh-key: ${{ secrets.THRIVIDD_EXPLORER_READ_KEY }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Install build dependencies
+        env: {PUPPETEER_SKIP_DOWNLOAD: 'true'}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg python3-yaml libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 libice6 libx11-6 libxext6 >/dev/null
+          cd explorer && npm ci --silent
+      - name: Blender 5.2.2 and Poly Haven world
+        run: |
+          cd "$RUNNER_TEMP"
+          curl --retry 3 -fsSLo blender.tar.xz https://download.blender.org/release/Blender5.2/blender-5.2.2-linux-x64.tar.xz
+          echo '84098912789dc450e95697c4184fb8a90acbe5111c2ba4aede3fecb57806a168  blender.tar.xz' | sha256sum -c -
+          mkdir blender && tar -xJf blender.tar.xz -C blender --strip-components=1
+          h="$GITHUB_WORKSPACE/model/assets/polyhaven/hdri/buikslotermeerplein_4k.exr"
+          mkdir -p "$(dirname "$h")"
+          curl --retry 3 -fsSLo "$h" https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/4k/buikslotermeerplein_4k.exr
+          echo "b7dd99133838af7d7c70c741c16770fba05ef0278695e7f3f37caaae6eb464ba  $h" | sha256sum -c -
+      # Actions caches created on one tag aren't visible to another. Restore only
+      # a successful release from this workflow. The exporter independently checks
+      # its lighting fingerprint, float-stream checksum and exact corner layout.
+      - name: Recover previous irradiance if available
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          id=$(gh run list -R "$GITHUB_REPOSITORY" -w thrividd.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [[ -n "$id" ]]; then
+            gh run download "$id" -R "$GITHUB_REPOSITORY" -n irradiance -D "$RUNNER_TEMP/light" || rm -rf "$RUNNER_TEMP/light"
+          fi
+      - name: Export, bake on CPU or reuse light, and check public files
+        working-directory: explorer
+        env:
+          SAGA_REPO: ${{ github.workspace }}/model
+          SITE_REPO: ${{ github.workspace }}/site
+          BLENDER: ${{ runner.temp }}/blender/blender
+          SAGA_COMMIT: ${{ steps.source.outputs.sha }}
+          SAGA_LIMITED_SERVICE: '1'
+          SAGA_BAKE_DEVICE: CPU
+          SAGA_LIGHT_CACHE: ${{ runner.temp }}/light
+        run: |
+          # Blender diagnostics can contain absolute paths stored in the author's
+          # scene. Keep the raw log off public Actions logs and artifacts.
+          tools/build.sh > "$RUNNER_TEMP/build.log" 2>&1 || { echo '::error::Explorer build failed; no release uploaded'; exit 1; }
+          python3 tools/release_check.py dist "$SAGA_COMMIT" "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with: {name: irradiance, path: '${{ runner.temp }}/light', retention-days: 30, if-no-files-found: error}
+      - uses: actions/upload-artifact@v4
+        with: {name: viewer, path: explorer/dist, retention-days: 7, if-no-files-found: error}
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Require the dedicated website credential
+        env: {WRITE_KEY: '${{ secrets.THRIVIDD_WEBSITE_WRITE_KEY }}'}
+        run: test -n "$WRITE_KEY" || { echo '::error::Website deploy key is not installed'; exit 1; }
+      - uses: actions/checkout@v4
+        with:
+          repository: FabLab-Saga/website
+          ref: main
+          path: site
+          ssh-key: ${{ secrets.THRIVIDD_WEBSITE_WRITE_KEY }}
+      - uses: actions/download-artifact@v4
+        with: {name: viewer, path: viewer}
+      - name: Update only public/thrividd on website main
+        env:
+          MODEL_SHA: ${{ needs.build.outputs.source }}
+          SITE_BASE: ${{ needs.build.outputs.website }}
+        run: |
+          test "$(git -C site rev-parse HEAD)" = "$SITE_BASE" || { echo 'Website changed during build; refusing stale content'; exit 1; }
+          rsync -a --delete viewer/ site/public/thrividd/
+          git -C site add -- public/thrividd/
+          git -C site -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Release Saga Explorer ${MODEL_SHA:0:7}" -- public/thrividd/
+          git -C site push origin HEAD:refs/heads/main
+          echo "Website commit: $(git -C site rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify the public version belongs to this exact build
+        env: {MODEL_SHA: '${{ needs.build.outputs.source }}', BUILD_ID: '${{ needs.build.outputs.build_id }}'}
+        run: |
+          base=https://fablab-saga.github.io/website/thrividd/model
+          for i in {1..48}; do
+            if curl --max-time 10 -fsSL "$base/version.json?run=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$i" -o version.json &&
+               jq -e --arg sha "$MODEL_SHA" --arg run "$BUILD_ID" '.model==$sha and .run==$run' version.json >/dev/null &&
+               cmp -s version.json viewer/model/version.json; then
+              curl --retry 2 -fsSL "$base/saga.glb?run=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" -o live.glb
+              echo "$(jq -r .glb_sha256 version.json)  live.glb" | sha256sum -c - && exit 0
+            fi
+            sleep 10
+          done
+          echo '::error::Pages did not serve this run and model'; exit 1
