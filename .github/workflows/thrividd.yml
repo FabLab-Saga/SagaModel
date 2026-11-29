@@ -54,7 +54,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: MagnusPetursson/saga-explorer
-          ref: e6c5eaa60670381d11237c6cf03a67a2df7e28ac
+          ref: 4a620a3ec7487243d17747894f5b3346450aa72e
           path: explorer
           ssh-key: ${{ secrets.THRIVIDD_EXPLORER_READ_KEY }}
           persist-credentials: false
@@ -101,8 +101,16 @@ jobs:
           # Blender diagnostics can contain absolute paths stored in the author's
           # scene. Keep the raw log off public Actions logs and artifacts.
           /usr/bin/time -f 'Exporter and optimizer: %e s elapsed; peak process RSS %M KiB.' -o "$RUNNER_TEMP/resources" \
-            tools/build.sh > "$RUNNER_TEMP/build.log" 2>&1 || { cat "$RUNNER_TEMP/resources"; echo '::error::Explorer build failed; no release uploaded'; exit 1; }
-          cat "$RUNNER_TEMP/resources" >> "$GITHUB_STEP_SUMMARY"
+            tools/build.sh > "$RUNNER_TEMP/build.log" 2>&1 || {
+              cat "$RUNNER_TEMP/resources"
+              # Report only allowlisted code locations, never raw scene diagnostics.
+              sed -nE 's@^ *File "[^"]*/(bake_lighting|pattern_tiles|light_cache|export_glb)\.py", line ([0-9]+).*@Exporter frame: \1.py:\2@p' "$RUNNER_TEMP/build.log"
+              for stage in build/raw/saga_raw.glb build/raw/saga_named.glb build/raw/saga.glb dist/model/version.json; do
+                if [[ -s "$stage" ]]; then echo "Produced: $stage"; fi
+              done
+              echo '::error::Explorer build failed; no release uploaded'; exit 1
+            }
+          tee -a "$GITHUB_STEP_SUMMARY" < "$RUNNER_TEMP/resources"
           python3 tools/release_check.py dist "$SAGA_COMMIT" "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with: {name: irradiance, path: '${{ runner.temp }}/light', retention-days: 30, if-no-files-found: error}
