@@ -25,6 +25,7 @@ jobs:
       source: ${{ steps.source.outputs.sha }}
       website: ${{ steps.source.outputs.website }}
       build_id: ${{ steps.source.outputs.build_id }}
+      can_publish: ${{ steps.deploy_gate.outputs.ready }}
     steps:
       - uses: actions/checkout@v4
         with: {path: model, fetch-depth: 0, persist-credentials: false}
@@ -97,14 +98,24 @@ jobs:
         with: {name: irradiance, path: '${{ runner.temp }}/light', retention-days: 30, if-no-files-found: error}
       - uses: actions/upload-artifact@v4
         with: {name: viewer, path: explorer/dist, retention-days: 7, if-no-files-found: error}
+      - name: Check whether website publishing is configured
+        id: deploy_gate
+        env:
+          READY: ${{ secrets.THRIVIDD_WEBSITE_WRITE_KEY != '' }}
+        run: |
+          echo "ready=$READY" >> "$GITHUB_OUTPUT"
+          if [[ "$READY" != true ]]; then
+            msg='Viewer built. Website deployment skipped: THRIVIDD_WEBSITE_WRITE_KEY is not configured.'
+            echo "::notice::$msg"
+            echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+          fi
   publish:
     needs: build
+    if: needs.build.outputs.can_publish == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - name: Require the dedicated website credential
-        env: {WRITE_KEY: '${{ secrets.THRIVIDD_WEBSITE_WRITE_KEY }}'}
-        run: test -n "$WRITE_KEY" || { echo '::error::Website deploy key is not installed'; exit 1; }
+
       - uses: actions/checkout@v4
         with:
           repository: FabLab-Saga/website
