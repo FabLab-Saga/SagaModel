@@ -1,24 +1,31 @@
 name: Saga Explorer (thrividd)
 on:
   push:
+    branches: [main]
     tags: ['web-v*']
+    # GitHub applies path filters to branches, not tags.
+    paths: ['SagaV2_work.blend', 'assets/**', 'layout/**', 'refs/**']
   workflow_dispatch:
     inputs:
       source_sha:
         description: 'Optional full model commit on main; empty builds the selected ref'
         required: false
         type: string
+      force_cold:
+        description: 'Measure a full CPU light bake without restoring irradiance'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
   actions: read
 concurrency:
   group: thrividd-release
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
-    if: github.repository == 'FabLab-Saga/SagaModel' && (startsWith(github.ref, 'refs/tags/web-v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    if: github.repository == 'FabLab-Saga/SagaModel' && !github.event.deleted && (github.ref == 'refs/heads/main' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/web-v')))
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     outputs:
@@ -73,6 +80,7 @@ jobs:
       # a successful release from this workflow. The exporter independently checks
       # its lighting fingerprint, float-stream checksum and exact corner layout.
       - name: Recover previous irradiance if available
+        if: ${{ !inputs.force_cold }}
         env: {GH_TOKEN: '${{ github.token }}'}
         run: |
           id=$(gh run list -R "$GITHUB_REPOSITORY" -w thrividd.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
@@ -92,7 +100,9 @@ jobs:
         run: |
           # Blender diagnostics can contain absolute paths stored in the author's
           # scene. Keep the raw log off public Actions logs and artifacts.
-          tools/build.sh > "$RUNNER_TEMP/build.log" 2>&1 || { echo '::error::Explorer build failed; no release uploaded'; exit 1; }
+          /usr/bin/time -f 'Exporter and optimizer: %e s elapsed; peak process RSS %M KiB.' -o "$RUNNER_TEMP/resources" \
+            tools/build.sh > "$RUNNER_TEMP/build.log" 2>&1 || { cat "$RUNNER_TEMP/resources"; echo '::error::Explorer build failed; no release uploaded'; exit 1; }
+          cat "$RUNNER_TEMP/resources" >> "$GITHUB_STEP_SUMMARY"
           python3 tools/release_check.py dist "$SAGA_COMMIT" "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with: {name: irradiance, path: '${{ runner.temp }}/light', retention-days: 30, if-no-files-found: error}
@@ -101,11 +111,11 @@ jobs:
       - name: Check whether website publishing is configured
         id: deploy_gate
         env:
-          READY: ${{ secrets.THRIVIDD_WEBSITE_WRITE_KEY != '' }}
+          READY: ${{ secrets.THRIVIDD_APP_ID != '' && secrets.THRIVIDD_APP_PRIVATE_KEY != '' }}
         run: |
           echo "ready=$READY" >> "$GITHUB_OUTPUT"
           if [[ "$READY" != true ]]; then
-            msg='Viewer built. Website deployment skipped: THRIVIDD_WEBSITE_WRITE_KEY is not configured.'
+            msg='Viewer built. Website deployment skipped: configure both THRIVIDD_APP_ID and THRIVIDD_APP_PRIVATE_KEY.'
             echo "::notice::$msg"
             echo "$msg" >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -115,13 +125,21 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-
+      - name: Mint website-only installation token
+        id: writer
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
+        with:
+          app-id: ${{ secrets.THRIVIDD_APP_ID }}
+          private-key: ${{ secrets.THRIVIDD_APP_PRIVATE_KEY }}
+          owner: FabLab-Saga
+          repositories: website
+          permission-contents: write
       - uses: actions/checkout@v4
         with:
           repository: FabLab-Saga/website
           ref: main
           path: site
-          ssh-key: ${{ secrets.THRIVIDD_WEBSITE_WRITE_KEY }}
+          token: ${{ steps.writer.outputs.token }}
       - uses: actions/download-artifact@v4
         with: {name: viewer, path: viewer}
       - name: Update only public/thrividd on website main
