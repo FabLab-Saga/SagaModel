@@ -17,6 +17,7 @@ Placement (model frame: +X = SSW, +Y = ESE). Laser models are defined here; the 
   Colleague's placeholders in those spots are hidden, not deleted.
 """
 import math
+import re
 
 import bmesh
 import bpy
@@ -153,15 +154,31 @@ def glowforge_pro(w=0.965, d=0.527, h=0.211):
     front flip-down door with the Pro pass-through slot, glowing button top front right, rear exhaust + switch."""
     p = Part()
     glow = mat("Glowforge_Button", "#9FE7F2", 0.2, emit=3.0)
-    _rbox(p, M["white"], 0.0, w, 0.0, d, 0.012, h - 0.012, 0.03)                       # shell
+    # shell: base up to the bed + walls round the cavity under the lid glass (hollow so the bed reads through the
+    # tinted lid, branch 2026-11-26), honeycomb crumb tray on the bed
+    _rbox(p, M["white"], 0.0, w, 0.0, d, 0.012, 0.035, 0.03)
+    for x0, x1, y0, y1 in ((0.0, w, 0.0, 0.05), (0.0, w, d - 0.125, d), (0.0, 0.055, 0.0, d), (w - 0.055, w, 0.0, d)):
+        _rbox(p, M["white"], x0, x1, y0, y1, 0.012, h - 0.012, min(0.03, (x1 - x0) / 2 - 0.001, (y1 - y0) / 2 - 0.001))
+    liner = mat("Glowforge_Liner", "#26282B", 0.6)                                       # dark cavity, as the real one
+    for x0, x1, y0, y1 in ((0.055, w - 0.055, 0.050, 0.054), (0.055, w - 0.055, d - 0.129, d - 0.125),
+                           (0.055, 0.059, 0.050, d - 0.125), (w - 0.059, w - 0.055, 0.050, d - 0.125)):
+        p.box(liner, x0, x1, y0, y1, 0.035, h - 0.012)
+    hc = mat("Honeycomb_Dark", "#4A4D50", 0.5, metal=0.6)
+    p.box(hc, 0.07, w - 0.07, 0.06, d - 0.135, 0.035, 0.043)
+    for k in range(1, 24):                                                               # tray cells (hint)
+        x = 0.07 + k * (w - 0.14) / 24
+        p.box(M["dark"], x - 0.0006, x + 0.0006, 0.06, d - 0.135, 0.043, 0.0432)
     for x in (0.06, w - 0.06):                                                           # feet
         for y in (0.06, d - 0.06):
             p.cyl(M["rubber"], (x, y, 0.0), (x, y, 0.012), 0.022, seg=16)
     p.box(M["black"], 0.03, w - 0.03, -0.001, 0.0, 0.135, 0.137)                         # door seam (top)
     p.box(M["black"], 0.07, w - 0.07, -0.0015, 0.0, 0.082, 0.090)                        # pass-through slot
     p.box(M["smoke"], 0.10, w - 0.10, -0.002, -0.001, 0.0835, 0.0885)                    # Pro shield in the slot
-    p.box(M["white"], 0.03, w - 0.03, 0.030, d - 0.105, h - 0.012, h - 0.004, bevel=0.004)  # lid frame
-    p.box(M["smoke"], 0.055, w - 0.055, 0.050, d - 0.125, h - 0.0045, h - 0.0015)        # lid glass
+    for x0, x1, y0, y1 in ((0.03, w - 0.03, 0.030, 0.050), (0.03, w - 0.03, d - 0.125, d - 0.105),
+                           (0.03, 0.055, 0.030, d - 0.105), (w - 0.055, w - 0.03, 0.030, d - 0.105)):
+        p.box(M["white"], x0, x1, y0, y1, h - 0.012, h - 0.004, bevel=0.002)               # lid frame (ring)
+    p.box(_acrylic("Glowforge_LidGlass", "#2A2420", 0.05, alpha=0.30, coat=0.25), 0.055, w - 0.055, 0.050, d - 0.125, h - 0.0045,
+          h - 0.0015)                                                                     # lid glass (tinted, see-through)
     _rbox(p, M["white"], 0.02, w - 0.02, d - 0.100, d - 0.012, h - 0.012, h + 0.004, 0.012)  # rear hinge band
     p.box(M["grey"], w * 0.38, w * 0.62, -0.002, 0.018, h - 0.030, h - 0.016, bevel=0.004)   # lid lift recess
     p.cyl(M["white"], (w - 0.075, 0.072, h - 0.006), (w - 0.075, 0.072, h + 0.003), 0.030, seg=32)  # button
@@ -180,8 +197,21 @@ def glowforge_aura(w=0.556, d=0.521, h=0.127):
     for x in (0.05, w - 0.05):
         for y in (0.05, d - 0.05):
             p.cyl(M["rubber"], (x, y, 0.0), (x, y, 0.008), 0.018, seg=16)
-    p.box(M["white"], 0.025, w - 0.025, 0.025, d - 0.080, h - 0.010, h - 0.004, bevel=0.003)
-    p.box(M["amber"], 0.045, w - 0.045, 0.040, d - 0.095, h - 0.0045, h - 0.0015)         # orange lid
+    for x0, x1, y0, y1 in ((0.025, w - 0.025, 0.025, 0.040), (0.025, w - 0.025, d - 0.095, d - 0.080),
+                           (0.025, 0.045, 0.025, d - 0.080), (w - 0.045, w - 0.025, 0.025, d - 0.080)):
+        p.box(M["white"], x0, x1, y0, y1, h - 0.010, h - 0.004, bevel=0.002)              # lid frame (ring)
+    p.box(mat("Aura_Bed", "#232426", 0.6), 0.045, w - 0.045, 0.040, d - 0.095, h - 0.0100, h - 0.0094)   # dark bed
+    # lab photo i-002: deep orange see-through window (was an opaque salmon sheet)
+    # tinted acrylic filters light (transmission), so the dark bed reads deep orange-brown through it; an alpha
+    # blend lit by the windows looked like an opaque salmon sheet
+    lid = mat("Aura_OrangeWindow", "#FF7A1C", 0.03)
+    _b = next(n_ for n_ in lid.node_tree.nodes if n_.type == "BSDF_PRINCIPLED")
+    _b.inputs["Alpha"].default_value = 1.0
+    _b.inputs["Transmission Weight"].default_value = 1.0
+    _b.inputs["IOR"].default_value = 1.49
+    if hasattr(lid, "surface_render_method"):
+        lid.surface_render_method = "DITHERED"
+    p.box(lid, 0.045, w - 0.045, 0.040, d - 0.095, h - 0.0045, h - 0.0015)                # orange lid
     _rbox(p, M["white"], 0.015, w - 0.015, d - 0.078, d - 0.010, h - 0.010, h + 0.003, 0.010)
     p.box(M["grey"], w * 0.35, w * 0.65, -0.002, 0.014, h - 0.026, h - 0.014, bevel=0.003)
     p.cyl(M["white"], (w - 0.055, 0.055, h - 0.005), (w - 0.055, 0.055, h + 0.002), 0.022, seg=28)
@@ -190,11 +220,12 @@ def glowforge_aura(w=0.556, d=0.521, h=0.127):
     return p
 
 
-def _acrylic(name, hexcol, rough=0.08, alpha=0.45):
+def _acrylic(name, hexcol, rough=0.08, alpha=0.45, coat=0.8):
     """Tinted acrylic sheet without refraction (alpha-blended colour + clear-coat reflections): thin sheets
     modelled as boxes otherwise render like warped chrome."""
-    m = mat(name, hexcol, rough, coat=0.8)
+    m = mat(name, hexcol, rough, coat=coat)
     b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    b.inputs["Coat Weight"].default_value = coat
     b.inputs["Transmission Weight"].default_value = 0.0
     b.inputs["Alpha"].default_value = alpha
     if hasattr(m, "surface_render_method"):
@@ -340,8 +371,9 @@ def spool_part(p, filament, cx, cy, cz, axis="x", r_out=0.100, width=0.065):
     p.cyl(M["dark"], c - ax * (width / 2 + 0.003), c + ax * (width / 2 + 0.003), 0.027, seg=24)
 
 
-def prusa(spool):
-    """Prusa MK3S+ (~500 x 550 x 400): frame plate, rods, motors, PEI bed, orange parts, LCD, spool on top."""
+def prusa(spool, zx=0.20, random_print=True):
+    """Prusa MK3S+ (~500 x 550 x 400): frame plate, rods, motors, PEI bed, orange parts, LCD, spool on top. zx = X-axis
+    height (nozzle tip at zx - 0.05 above the base; the PEI top is at 0.064), so a print job can sit under the nozzle."""
     p = Part()
     w, d = 0.50, 0.55
     fy = 0.31                                                                                    # frame plane (y)
@@ -356,7 +388,8 @@ def prusa(spool):
         p.cyl(M["chrome"], (x, 0.06, 0.035), (x, d - 0.06, 0.035), 0.004, seg=10)
     bed_y = 0.12
     p.box(M["alu"], 0.12, w - 0.12, bed_y, bed_y + 0.25, 0.048, 0.054)                          # Y carriage
-    p.box(M["pei"], 0.125, w - 0.125, bed_y - 0.005, bed_y + 0.255, 0.060, 0.064, bevel=0.002)  # PEI sheet
+    p.box(mat("Prusa_SatinSheet", "#4F5648", 0.72), 0.125, w - 0.125, bed_y - 0.005, bed_y + 0.255, 0.060, 0.064,
+          bevel=0.002)                                                                # satin sheet (lab photo i-006)
     p.box(M["gold"], 0.124, w - 0.124, bed_y - 0.006, bed_y + 0.256, 0.058, 0.0605)             # sheet edge
     # --- main frame plate (black aluminium) with its big window: four bars
     t = 0.006
@@ -373,7 +406,6 @@ def prusa(spool):
               (x + 0.03 * (1 if x < w / 2 else -1), fy - 0.024, 0.38), 0.004, seg=10)
         p.box(M["orange"], x - 0.03, x + 0.04 if x < w / 2 else x + 0.03, fy - 0.05, fy, 0.37, 0.40, bevel=0.004)
     # --- X axis at print height: two rods, X-ends, extruder + fan + nozzle
-    zx = 0.20
     for dz in (0.0, 0.045):
         p.cyl(M["chrome"], (0.07, fy - 0.035, zx + dz), (w - 0.07, fy - 0.035, zx + dz), 0.004, seg=10)
     for x0 in (0.035, w - 0.095):
@@ -403,25 +435,48 @@ def prusa(spool):
         a = (ex + 0.05 + t0 * 0.12, fy - 0.03 + t0 * 0.03, zx + 0.10 + 0.08 * (1 - (2 * t0 - 1) ** 2))
         b = (ex + 0.05 + t1 * 0.12, fy - 0.03 + t1 * 0.03, zx + 0.10 + 0.08 * (1 - (2 * t1 - 1) ** 2))
         p.cyl(M["black"], a, b, 0.006, seg=10)
-    # --- LCD box at the front left
-    p.box(M["orange"], 0.10, 0.36, -0.035, 0.03, 0.01, 0.085, bevel=0.006)
-    p.box(M["lcd"], 0.13, 0.27, -0.0365, -0.034, 0.03, 0.07)
-    p.cyl(M["dark"], (0.31, -0.045, 0.05), (0.31, -0.035, 0.05), 0.011, seg=20)                  # knob
+    # --- LCD unit at the front left (branch remodel): printed housing with the face tilted back 25 deg, 20 x 4
+    # character display (white on blue) in a black bezel, knurled knob, reset button, SD slot, beeper grille
+    tilt = math.radians(25)
+    face = Matrix.Translation((0.23, -0.012, 0.048)) @ Matrix.Rotation(-tilt, 4, "X")       # face frame: x right, z up
+    def fbox(m, x0, x1, z0, z1, n0, n1):
+        bmesh.ops.create_cube(p.bm(m), size=1.0, matrix=face @ Matrix.Translation(((x0 + x1) / 2, -(n0 + n1) / 2,
+                              (z0 + z1) / 2)) @ Matrix.Diagonal((x1 - x0, abs(n1 - n0), z1 - z0, 1)))
+    p.box(M["orange"], 0.10, 0.36, -0.01, 0.03, 0.008, 0.07, bevel=0.005)                    # housing body
+    fbox(M["orange"], -0.13, 0.13, -0.042, 0.042, 0.0, 0.03)                                  # tilted front block
+    fbox(M["black"], -0.115, 0.04, -0.03, 0.03, 0.03, 0.032)                                  # bezel
+    fbox(M["lcd"], -0.105, 0.03, -0.022, 0.022, 0.032, 0.0325)                                # display
+    txt = mat("LCD_Text", "#F4F8FF", 0.4, emit=1.5)
+    for r, n in enumerate((14, 18, 11, 16)):                                                  # character rows
+        for c in range(n):
+            x = -0.10 + c * 0.0062
+            z = 0.014 - r * 0.0105
+            fbox(txt, x, x + 0.0045, z - 0.0035, z + 0.0035, 0.0325, 0.0328)
+    for k in range(16):                                                                       # knurled knob
+        a_ = 2 * math.pi * k / 16
+        fbox(M["dark"], 0.075 + 0.0105 * math.cos(a_) - 0.0016, 0.075 + 0.0105 * math.cos(a_) + 0.0016,
+             0.006 + 0.0105 * math.sin(a_) - 0.0016, 0.006 + 0.0105 * math.sin(a_) + 0.0016, 0.03, 0.045)
+    fbox(M["dark"], 0.075 - 0.0095, 0.075 + 0.0095, 0.006 - 0.0095, 0.006 + 0.0095, 0.03, 0.046)
+    fbox(M["black"], 0.104, 0.112, -0.03, -0.022, 0.03, 0.034)                                # reset button
+    for k in range(4):
+        fbox(M["black"], 0.064 + k * 0.006, 0.067 + k * 0.006, -0.032, -0.024, 0.03, 0.0305)  # beeper grille
+    p.box(M["black"], 0.098, 0.1005, 0.0, 0.02, 0.02, 0.026)                                  # SD slot (left side)
     # --- spool holder on the top bar + spool
     p.box(M["orange"], w / 2 - 0.012, w / 2 + 0.012, fy - 0.01, fy + 0.03, 0.40, 0.46, bevel=0.003)
     spool_part(p, spool, w / 2, fy + 0.045, 0.47)
-    if PRINT_RNG.random() < 0.55:                                                               # a print in progress
+    _pp = Part() if not random_print else p                                                    # keep RNG draws stable
+    if PRINT_RNG.random() < 0.55:                                              # a print in progress
         kind = PRINT_RNG.choice(("box", "vase", "bracket"))
         bx, by = w / 2 + PRINT_RNG.uniform(-0.06, 0.06), bed_y + 0.12 + PRINT_RNG.uniform(-0.04, 0.04)
         hgt = PRINT_RNG.uniform(0.015, 0.09)
         if kind == "vase":
-            p.cyl(spool, (bx, by, 0.064), (bx, by, 0.064 + hgt), PRINT_RNG.uniform(0.025, 0.045), seg=40)
+            _pp.cyl(spool, (bx, by, 0.064), (bx, by, 0.064 + hgt), PRINT_RNG.uniform(0.025, 0.045), seg=40)
         elif kind == "box":
             sx, sy = PRINT_RNG.uniform(0.03, 0.09), PRINT_RNG.uniform(0.03, 0.09)
-            p.box(spool, bx - sx / 2, bx + sx / 2, by - sy / 2, by + sy / 2, 0.064, 0.064 + hgt, bevel=0.002)
+            _pp.box(spool, bx - sx / 2, bx + sx / 2, by - sy / 2, by + sy / 2, 0.064, 0.064 + hgt, bevel=0.002)
         else:
-            p.box(spool, bx - 0.05, bx + 0.05, by - 0.015, by + 0.015, 0.064, 0.072, bevel=0.0015)
-            p.box(spool, bx - 0.05, bx - 0.04, by - 0.015, by + 0.015, 0.072, 0.064 + hgt, bevel=0.0015)
+            _pp.box(spool, bx - 0.05, bx + 0.05, by - 0.015, by + 0.015, 0.064, 0.072, bevel=0.0015)
+            _pp.box(spool, bx - 0.05, bx - 0.04, by - 0.015, by + 0.015, 0.072, 0.064 + hgt, bevel=0.0015)
     return p
 
 
@@ -459,7 +514,7 @@ def ams_2_pro(p, x0, y0, z0, spools=None):
     p.box(M["white"], x0 + W - 0.07, x0 + W - 0.03, y0 + 0.004, y0 + 0.012, z0 + Hb - 0.03, z0 + Hb - 0.018)  # label
 
 
-def srm20(w=0.451, d=0.426, h=0.426):
+def srm20(w=0.451, d=0.426, h=0.426, tip=0.13):
     """Roland SRM-20: white shell (base, sides, back, roof) + smoked violet see-through front cover;
     inside: aluminium bed with a copper blank, spindle on its Z carriage."""
     p = Part()
@@ -473,8 +528,9 @@ def srm20(w=0.451, d=0.426, h=0.426):
     p.box(M["alusatin"] if "alusatin" in M else M["chrome"], 0.08, w - 0.08, 0.10, d - 0.10, 0.10, 0.115)   # bed
     p.box(M["gold"], 0.13, 0.27, 0.15, 0.27, 0.115, 0.117)                                  # copper blank
     p.box(M["white"], w * 0.40, w * 0.62, d - 0.16, d - 0.06, 0.20, h - 0.03, bevel=0.006)  # Z carriage
-    p.cyl(M["dark"], (w * 0.51, d - 0.17, 0.17), (w * 0.51, d - 0.17, 0.30), 0.022, seg=24) # spindle motor
-    p.cyl(M["chrome"], (w * 0.51, d - 0.17, 0.13), (w * 0.51, d - 0.17, 0.17), 0.004, seg=8)  # end mill
+    dz = tip - 0.13                                                                            # tip = end-mill tip height
+    p.cyl(M["dark"], (w * 0.51, d - 0.17, 0.17 + dz), (w * 0.51, d - 0.17, 0.30 + dz), 0.022, seg=24)  # spindle motor
+    p.cyl(M["chrome"], (w * 0.51, d - 0.17, tip), (w * 0.51, d - 0.17, 0.17 + dz), 0.004, seg=8)      # end mill
     p.box(M["lcd"], w - 0.04, w - 0.02, -0.001, 0.0, 0.05, 0.07)                            # status LED
     return p
 
@@ -482,10 +538,14 @@ def srm20(w=0.451, d=0.426, h=0.426):
 def vinyl(w=0.851, d=0.310, h=0.235):
     """Roland CAMM-1 GS-24 desktop vinyl cutter (both of the lab's are GS-24s): grey body, black end caps, pinch-roller slot, vinyl roll behind."""
     p = Part()
-    p.box(M["grey"], 0.07, w - 0.07, 0.05, d - 0.02, 0.03, h, bevel=0.025)
+    char = mat("GS24_Charcoal", "#2B2C2F", 0.45)                                              # lab photo i-010
+    p.box(char, 0.07, w - 0.07, 0.05, d - 0.02, 0.03, h, bevel=0.025)
+    p.box(mat("GS24_FrontSilver", "#A9ADB1", 0.35, metal=0.5), 0.07, w - 0.07, 0.048, 0.052, 0.04, 0.098)  # lower front
     for x0 in (0.0, w - 0.07):
         p.box(M["black"], x0, x0 + 0.07, 0.02, d, 0.0, h + 0.01, bevel=0.02)
-    p.box(M["dark"], 0.07, w - 0.07, 0.035, 0.07, 0.10, 0.125, bevel=0.003)                   # media slot
+    p.box(M["black"], 0.07, w - 0.07, 0.035, 0.07, 0.10, 0.125, bevel=0.003)                  # media slot
+    for k, x in enumerate((0.095, 0.112, 0.130, 0.149, 0.166, 0.184)):                        # Roland wordmark hint
+        p.box(M["white"], x, x + 0.012, 0.0485, 0.049, h - 0.045, h - 0.030)
     p.box(M["white"], 0.10, w - 0.10, 0.02, 0.05, 0.106, 0.110)                               # vinyl coming out
     p.box(M["black"], w - 0.16, w - 0.08, 0.16, 0.26, h - 0.002, h + 0.006, bevel=0.003)      # control panel
     p.box(M["lcd"], w - 0.15, w - 0.11, 0.18, 0.21, h + 0.006, h + 0.007)
@@ -495,27 +555,192 @@ def vinyl(w=0.851, d=0.310, h=0.235):
 
 
 def mayku(w=0.274, d=0.466, h=0.315):
+    """Mayku FormBox (the list's 274 x 466 x 315 footprint; look from the lab photo i-011): light grey base with a
+    dark top frame and the vacuum bed, two yellow knobs on the front, the forming frame (light grey, yellow handles on
+    both long sides) clamped down, two chrome posts at the back, dark grey heater hood up top with a yellow handle."""
     p = Part()
-    p.box(M["white"], 0, w, 0.05, d - 0.05, 0, h, bevel=0.02)
-    for y in (0.0, d - 0.05):
-        p.box(M["dark"], 0.06, w - 0.06, y, y + 0.05, h * 0.6, h * 0.7, bevel=0.008)           # handles
+    base = mat("Mayku_Base", "#D5D7D6", 0.45)
+    grey = mat("Mayku_Grey", "#5E6267", 0.4)
+    yel = mat("Mayku_Yellow", "#F2B705", 0.4)
+    _rbox(p, base, 0.0, w, 0.0, d, 0.0, 0.085, 0.02)                                      # base
+    p.box(grey, 0.015, w - 0.015, 0.015, d - 0.07, 0.085, 0.092, bevel=0.002)             # top frame
+    p.box(mat("Mayku_Bed", "#2E3033", 0.7), 0.035, w - 0.035, 0.035, d - 0.09, 0.0921, 0.0925)  # perforated bed
+    for x in (0.08, w - 0.08):
+        p.cyl(yel, (x, -0.012, 0.045), (x, 0.0, 0.045), 0.016, seg=24)                    # front knobs
+    p.box(base, 0.01, w - 0.01, 0.01, d - 0.065, 0.093, 0.108, bevel=0.003)               # forming frame (clamped)
+    p.box(M["smoke"], 0.04, w - 0.04, 0.04, d - 0.095, 0.1075, 0.1085)                     # sheet in the frame
+    for x0 in (-0.022, w):
+        p.box(yel, x0, x0 + 0.022, d * 0.30, d * 0.62, 0.095, 0.106, bevel=0.003)          # frame handles
+    for x in (0.03, w - 0.03):
+        p.cyl(M["chrome"], (x, d - 0.035, 0.085), (x, d - 0.035, h - 0.05), 0.009, seg=16)  # posts
+    _rbox(p, grey, -0.005, w + 0.005, 0.0, d, h - 0.075, h, 0.018)                         # heater hood
+    p.box(mat("Mayku_Heater", "#1A1B1D", 0.6), 0.02, w - 0.02, 0.02, d - 0.07, h - 0.076, h - 0.075)  # element face
+    p.box(yel, w + 0.004, w + 0.024, d * 0.35, d * 0.58, h - 0.055, h - 0.035, bevel=0.003)  # hood handle
     return p
+
+def _rounded_poly(pts, radii, seg=6):
+    """Closed 2D polygon with each corner replaced by a quadratic fillet of radius r (0 = sharp)."""
+    out = []
+    n = len(pts)
+    for i in range(n):
+        p0, p1, p2 = Vector(pts[i - 1]), Vector(pts[i]), Vector(pts[(i + 1) % n])
+        r = radii[i]
+        if r <= 0:
+            out.append(p1)
+            continue
+        a = p1 + (p0 - p1).normalized() * min(r, (p0 - p1).length / 2)
+        b = p1 + (p2 - p1).normalized() * min(r, (p2 - p1).length / 2)
+        for k in range(seg + 1):
+            t = k / seg
+            out.append(a * (1 - t) ** 2 + p1 * 2 * (1 - t) * t + b * t * t)
+    return [(v.x, v.y) for v in out]
+
+
+def _prism_xz(p, m, pts, y0, y1, bevel=0.0):
+    """Prism from a 2D outline (x, z) in the front plane, extruded from y0 to y1, edges optionally bevelled."""
+    import bmesh
+    bm = p.bm(m)
+    vs = [bm.verts.new((x, y0, z)) for x, z in pts]
+    f = bm.faces.new(vs)
+    ex = bmesh.ops.extrude_face_region(bm, geom=[f])
+    nv = [g for g in ex["geom"] if isinstance(g, bmesh.types.BMVert)]
+    bmesh.ops.translate(bm, verts=nv, vec=(0, y1 - y0, 0))
+    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+    if bevel:
+        ring = [e for e in bm.edges if e.verts[0] in set(vs + nv) and e.verts[1] in set(vs + nv)
+                and abs(e.verts[0].co.y - e.verts[1].co.y) < 1e-6]
+        bmesh.ops.bevel(bm, geom=ring, offset=bevel, segments=3, affect="EDGES", clamp_overlap=True)
+
+
+def _cone(p, m, a, b, r0, r1, seg=20):
+    import bmesh
+    a, b = Vector(a), Vector(b)
+    d = b - a
+    mtx = Matrix.Translation((a + b) / 2) @ d.to_track_quat("Z", "Y").to_matrix().to_4x4()
+    bmesh.ops.create_cone(p.bm(m), cap_ends=True, segments=seg, radius1=r0, radius2=r1, depth=d.length, matrix=mtx)
+
+
+def _sew_body(p, x0, w, d, h, screen_w=0.08):
+    """Computerised sewing-machine body (Brother Innov-is style) in the local frame, front at y=0, starting at x0.
+    Returns the needle (x, y)."""
+    wh, gry, dk = M["white"], mat("Sew_Grey", "#B8BEC6", 0.4), M["dark"]
+    X = lambda v: x0 + v
+    _prism_xz(p, wh, _rounded_poly([(X(0), 0), (X(w), 0), (X(w), 0.075), (X(0), 0.075)], [0.01, 0.01, 0.02, 0.02]),
+              0.0, d, bevel=0.006)                                                         # bed
+    yf, yb = 0.035, d - 0.035
+    c = [(X(0.025), 0.115), (X(0.115), 0.115), (X(0.115), 0.205), (X(w - 0.125), 0.205), (X(w - 0.125), 0.07),
+         (X(w - 0.012), 0.07), (X(w - 0.012), h), (X(0.025), h - 0.004)]
+    _prism_xz(p, wh, _rounded_poly(c, [0.012, 0.008, 0.03, 0.03, 0, 0, 0.05, 0.035]), yf, yb, bevel=0.008)   # arm
+    p.box(gry, X(0.13), X(w - 0.14), yf - 0.002, yf, 0.215, h - 0.02, bevel=0.002)        # grey arm-front panel
+    p.box(dk, X(0.135), X(w - 0.15), yf - 0.0025, yf - 0.002, 0.25, 0.252)                # thread-path groove
+    p.box(dk, X(0.088), X(0.096), yf - 0.002, yf, 0.18, 0.272)                             # take-up lever slot
+    p.box(gry, X(0.084), X(0.100), yf - 0.012, yf - 0.002, 0.236, 0.246, bevel=0.002)     # take-up lever
+    for i, cc in enumerate(("#2E7D32", "#C62828", "#455A64", "#455A64")):                 # start/stop, reverse, needle, cut
+        bm_ = mat(f"Sew_Btn_{cc[1:]}", cc, 0.4)
+        p.box(bm_, X(0.032 + i * 0.02), X(0.047 + i * 0.02), yf - 0.004, yf, 0.255, 0.268, bevel=0.002)
+    p.box(dk, X(0.035), X(0.11), yf - 0.0025, yf - 0.002, 0.24, 0.244)                   # speed slider slot
+    p.box(gry, X(0.06), X(0.07), yf - 0.006, yf - 0.002, 0.236, 0.248, bevel=0.0015)
+    sx0 = w - 0.012 - 0.01 - screen_w                                                      # screen + keys on the pillar
+    p.box(dk, X(sx0), X(sx0 + screen_w), yf - 0.003, yf, 0.15, 0.20, bevel=0.002)
+    p.box(M["lcd"], X(sx0 + 0.004), X(sx0 + screen_w - 0.004), yf - 0.0035, yf - 0.003, 0.155, 0.195)
+    for k in range(3):
+        for r in range(2):
+            p.box(gry, X(sx0 + 0.006 + k * screen_w / 3), X(sx0 + 0.018 + k * screen_w / 3), yf - 0.003, yf,
+                  0.10 + r * 0.02, 0.112 + r * 0.02, bevel=0.0015)
+    hy, hz = d / 2, 0.21                                                                   # hand wheel (right side)
+    p.cyl(wh, (X(w - 0.012), hy, hz), (X(w + 0.004), hy, hz), 0.046, seg=36)
+    p.cyl(gry, (X(w + 0.004), hy, hz), (X(w + 0.016), hy, hz), 0.044, seg=36)
+    p.cyl(dk, (X(w + 0.016), hy, hz), (X(w + 0.018), hy, hz), 0.012, seg=20)
+    nx, ny = 0.07, 0.085                                                                   # needle position
+    ch = M["chrome"]
+    p.cyl(ch, (X(nx), ny, 0.115), (X(nx), ny, 0.097), 0.0032, seg=10)                     # needle bar
+    p.cyl(ch, (X(nx), ny, 0.097), (X(nx), ny, 0.081), 0.0007, seg=6)                      # needle
+    p.cyl(ch, (X(nx + 0.012), ny + 0.012, 0.115), (X(nx + 0.012), ny + 0.012, 0.088), 0.003, seg=10)   # presser bar
+    p.box(ch, X(nx - 0.012), X(nx + 0.018), ny - 0.028, ny + 0.022, 0.0775, 0.0815, bevel=0.0012)   # presser foot
+    p.box(ch, X(nx - 0.04), X(nx + 0.05), 0.04, 0.13, 0.075, 0.0765, bevel=0.0008)        # needle plate
+    for k in range(3):
+        p.box(dk, X(nx - 0.008 + k * 0.006), X(nx - 0.006 + k * 0.006), ny - 0.02, ny + 0.02, 0.0765, 0.0768)   # feed slots
+    p.box(_acrylic("Sew_Bobbin_Cover", "#3A4048", 0.1, 0.6), X(nx + 0.055), X(nx + 0.11), 0.05, 0.12, 0.075, 0.0768,
+          bevel=0.001)
+    p.box(dk, X(0.02), X(w - 0.02), -0.0005, 0.0, 0.035, 0.037)                            # accessory-box seam
+    sy, sz = d * 0.62, h + 0.018                                                           # horizontal spool on top
+    p.cyl(ch, (X(w - 0.20), sy, sz), (X(w - 0.10), sy, sz), 0.003, seg=8)
+    p.cyl(M["spools"][0], (X(w - 0.185), sy, sz), (X(w - 0.135), sy, sz), 0.017, seg=24)
+    p.cyl(gry, (X(w - 0.135), sy, sz), (X(w - 0.128), sy, sz), 0.02, seg=24)              # spool cap
+    p.box(gry, X(w - 0.08), X(w - 0.05), d * 0.5, d * 0.72, h - 0.002, h + 0.012, bevel=0.003)   # bobbin winder
+    for x in (0.03, w - 0.03):
+        for y in (0.03, d - 0.03):
+            p.cyl(M["rubber"], (X(x), y, -0.004), (X(x), y, 0.0), 0.008, seg=10)
+    return X(nx), ny
 
 
 def sewing(w=0.42, d=0.20, h=0.30):
-    """Domestic sewing machine: bed, pillar, arm, needle head, hand wheel, thread spool, screen."""
+    """Brother computerised sewing machine (Innov-is style; branch 2026-11-26 remodel): moulded C-arm and bed with
+    soft edges, grey arm panel, take-up lever, button row + speed slider, screen and keys on the pillar, hand wheel,
+    needle bar, presser foot, needle plate with feed slots, smoked bobbin cover, horizontal spool on top. A quilting
+    cotton piece is under the foot, half sewn (stitch line up to the needle)."""
     p = Part()
-    p.box(M["white"], 0, w, 0, d, 0, 0.085, bevel=0.018)                                  # bed
-    p.box(M["white"], w - 0.12, w - 0.01, 0.015, d - 0.015, 0.06, h, bevel=0.025)          # pillar
-    p.box(M["white"], 0.02, w - 0.01, 0.025, d - 0.025, h - 0.085, h, bevel=0.025)         # arm
-    p.box(M["white"], 0.02, 0.10, 0.03, d - 0.03, 0.12, h - 0.06, bevel=0.012)            # needle head
-    p.cyl(M["chrome"], (0.06, 0.07, 0.09), (0.06, 0.07, 0.125), 0.003, seg=8)            # needle
-    p.box(M["chrome"], 0.045, 0.085, 0.05, 0.09, 0.085, 0.09)                             # presser foot
-    p.cyl(M["white"], (w - 0.005, d / 2, h - 0.06), (w + 0.025, d / 2, h - 0.06), 0.045, seg=32)  # hand wheel
-    p.cyl(M["chrome"], (w - 0.06, d / 2, h), (w - 0.06, d / 2, h + 0.05), 0.003, seg=8)  # spool pin
-    p.cyl(M["spools"][0], (w - 0.06, d / 2, h + 0.005), (w - 0.06, d / 2, h + 0.045), 0.016, seg=20)
-    p.box(M["lcd"], w - 0.10, w - 0.04, -0.001, 0.0, 0.15, 0.22)
-    p.box(M["dark"], 0.11, w - 0.13, -0.001, 0.0, h - 0.07, h - 0.04)                     # front decal strip
+    nx, ny = _sew_body(p, 0.0, w, d, h)
+    fab = mat("Fabric_Gingham", "#C7D9E8", 0.9)
+    p.box(fab, nx - 0.13, nx + 0.06, ny - 0.17, ny + 0.06, 0.0766, 0.0776)
+    for k in range(6):                                                                      # gingham checks
+        p.box(mat("Fabric_Gingham_Dark", "#7FA6C7", 0.9), nx - 0.13 + k * 0.032, nx - 0.114 + k * 0.032, ny - 0.17,
+              ny + 0.06, 0.0776, 0.0778)
+    thread = mat("Thread_Red", "#C62828", 0.6)
+    for k in range(14):                                                                     # straight stitch, done
+        y = ny - 0.165 + k * 0.012
+        if y > ny - 0.004:
+            break
+        p.box(thread, nx - 0.0008, nx + 0.0008, y, y + 0.007, 0.0778, 0.0782)
+    return p
+
+
+def embroidery(w=0.50, d=0.24, h=0.32):
+    """Brother embroidery machine: the sewing body at the right with its embroidery unit clipped on the left; carriage
+    arm holding a hoop under the needle; the hoop's fabric shows a Fab Lab hex badge part-embroidered (branch remodel)."""
+    p = Part()
+    bw = 0.36
+    nx, ny = _sew_body(p, w - bw, bw, d - 0.03, h, screen_w=0.10)
+    wh, gry, dk = M["white"], mat("Sew_Grey", "#B8BEC6", 0.4), M["dark"]
+    _prism_xz(p, wh, _rounded_poly([(0, 0), (w - bw + 0.01, 0), (w - bw + 0.01, 0.07), (0, 0.07)], [0.01, 0, 0, 0.02]),
+              0.10, d, bevel=0.006)                                                         # embroidery unit body
+    p.box(gry, 0.02, w - bw - 0.02, 0.095, 0.11, 0.07, 0.072)                               # carriage track
+    hx, hy = nx, ny - 0.01                                                                  # hoop centre under the needle
+    p.box(gry, hx - 0.135, hx - 0.105, hy - 0.02, 0.13, 0.072, 0.086, bevel=0.003)          # carriage arm
+    ring = _rounded_poly([(hx - 0.11, hy - 0.09), (hx + 0.07, hy - 0.09), (hx + 0.07, hy + 0.09), (hx - 0.11, hy + 0.09)],
+                         [0.03] * 4)
+    import bmesh
+    # hoop: outer + inner frames as thin walls (boxes along the rounded outline)
+    hoop = mat("Hoop_Grey", "#5F6670", 0.45)
+    for a, b in zip(ring, ring[1:] + ring[:1]):
+        L = math.hypot(b[0] - a[0], b[1] - a[1])
+        if L < 1e-5:
+            continue
+        mtx = Matrix.Translation(((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0.081)) @ \
+            Matrix.Rotation(math.atan2(b[1] - a[1], b[0] - a[0]), 4, "Z") @ Matrix.Diagonal((L + 0.004, 0.008, 0.01, 1))
+        bmesh.ops.create_cube(p.bm(hoop), size=1.0, matrix=mtx)
+    p.box(mat("Fabric_Linen", "#F1ECE2", 0.9), hx - 0.106, hx + 0.066, hy - 0.086, hy + 0.086, 0.0805, 0.0812)
+    cols = ["#E53935", "#FBC02D", "#1E88E5", "#43A047"]
+    cx, cy = hx - 0.02, hy                                                                  # hex badge, 3 of 4 colours done
+    for i in range(7):
+        a = math.pi / 6 + i * math.pi / 3
+        if i == 6:
+            px, py = cx, cy
+        else:
+            px, py = cx + 0.024 * math.cos(a), cy + 0.024 * math.sin(a)
+        if i in (4, 5):
+            continue                                                                         # not stitched yet
+        p.cyl(mat(f"Thread_{cols[i % 3][1:]}", cols[i % 3], 0.5), (px, py, 0.0812), (px, py, 0.0822), 0.011, seg=6)
+    for k in range(6):                                                                      # outline satin border
+        a0, a1 = k * math.pi / 3, (k + 1) * math.pi / 3
+        if k >= 4:
+            continue
+        x0_, y0_ = cx + 0.045 * math.cos(a0), cy + 0.045 * math.sin(a0)
+        x1_, y1_ = cx + 0.045 * math.cos(a1), cy + 0.045 * math.sin(a1)
+        L = math.hypot(x1_ - x0_, y1_ - y0_)
+        mtx = Matrix.Translation(((x0_ + x1_) / 2, (y0_ + y1_) / 2, 0.0817)) @ \
+            Matrix.Rotation(math.atan2(y1_ - y0_, x1_ - x0_), 4, "Z") @ Matrix.Diagonal((L, 0.004, 0.001, 1))
+        bmesh.ops.create_cube(p.bm(mat("Thread_Black", "#202124", 0.5)), size=1.0, matrix=mtx)
     return p
 
 
@@ -533,62 +758,83 @@ def cricut(w=0.60, d=0.179, h=0.158, body=None):
 
 
 def overlock(w=0.335, d=0.282, h=0.296):
-    """Overlocker, identified 2026-11-25 as Brother Lock M343D (schedule photo; body 335 x 282 x 296 per the Brother
-    manual p. 34). Still a simple body + thread cones: remodel from photos when it matters in a shot."""
+    """Brother Lock M343D overlocker (335 x 282 x 296, Brother manual p. 34; branch 2026-11-26 remodel from product
+    photos): moulded base with the narrow work plate on the left, body with the sloped front cover and the four tension
+    dials in a recess on top, needle head left, hand wheel right, telescopic thread stand with its guide bar, four cones
+    on pins behind; a fabric strip running through the knives."""
     p = Part()
-    p.box(M["white"], 0, w, 0, d, 0, h * 0.7, bevel=0.03)
-    for i, x in enumerate((0.08, 0.13, 0.18, 0.23)):                                            # thread cones
-        p.cyl(M["spools"][i], (x, d * 0.6, h * 0.7), (x, d * 0.6, h * 1.25), 0.018, seg=12)
-    return p
-
-
-def shopbot(W=2.31, Lg=3.66):
-    """ShopBot PRS Alpha 120 (60" x 120" table): black steel frame, MDF spoilboard, aluminium gantry."""
-    p = Part()
-    blk, alu, mdf = M["black"], M["alusatin"], M["mdf"]
-    for x in (0.08, W - 0.20):                                                                  # side beams
-        p.box(blk, x, x + 0.12, 0.0, Lg, 0.62, 0.82, bevel=0.004)
-        p.box(alu, x + 0.02, x + 0.10, 0.0, Lg, 0.82, 0.85)                                    # Y rails
-    for y in (0.15, 1.45, 2.85, Lg - 0.23):                                                    # legs + feet + cross members
-        for x in (0.10, W - 0.18):
-            p.box(blk, x, x + 0.08, y, y + 0.08, 0.04, 0.62)
-            p.cyl(M["rubber"], (x + 0.04, y + 0.04, 0.0), (x + 0.04, y + 0.04, 0.04), 0.045, seg=16)
-        p.box(blk, 0.10, W - 0.10, y, y + 0.06, 0.25, 0.31)
-        p.box(blk, 0.10, W - 0.10, y, y + 0.06, 0.70, 0.78)
-    p.box(mdf, 0.22, W - 0.22, 0.10, Lg - 0.10, 0.80, 0.86)                                   # spoilboard
-    for i in range(12):                                                                         # surfacing marks
-        y = 0.25 + i * 0.32
-        p.box(M["mdfdark"], 0.24, W - 0.24, y, y + 0.004, 0.8601, 0.8605)
-    gy = Lg * 0.42                                                                              # gantry position
-    for x in (0.02, W - 0.12):                                                                  # gantry side cars
-        p.box(blk, x, x + 0.10, gy - 0.20, gy + 0.20, 0.78, 1.32, bevel=0.006)
-    p.box(alu, 0.0, W, gy - 0.07, gy + 0.07, 1.20, 1.40, bevel=0.006)                          # gantry beam
-    p.box(blk, 0.0, W, gy + 0.07, gy + 0.09, 1.30, 1.40)                                       # cable tray on beam
-    cx = W * 0.45
-    p.box(blk, cx - 0.14, cx + 0.14, gy - 0.16, gy - 0.07, 1.10, 1.45, bevel=0.005)            # X car
-    p.box(blk, cx - 0.08, cx + 0.08, gy - 0.26, gy - 0.16, 0.98, 1.52, bevel=0.005)            # Z axis
-    p.cyl(alu, (cx, gy - 0.21, 0.95), (cx, gy - 0.21, 1.18), 0.045, seg=24)                    # spindle
-    p.cyl(blk, (cx, gy - 0.21, 0.90), (cx, gy - 0.21, 0.95), 0.10, seg=24)                     # dust shoe
-    p.box(blk, W - 0.06, W, 0.2, Lg - 0.2, 0.86, 0.96)                                          # cable chain
+    wh, gry, dk, ch = M["white"], mat("Sew_Grey", "#B8BEC6", 0.4), M["dark"], M["chrome"]
+    _prism_xz(p, wh, _rounded_poly([(0, 0), (w, 0), (w, 0.07), (0.0, 0.07)], [0.01, 0.01, 0.02, 0.02]), 0.02, d - 0.02,
+              bevel=0.006)                                                                  # base
+    body = [(0.06, 0.07), (w - 0.01, 0.07), (w - 0.01, 0.22), (w - 0.06, 0.25), (0.10, 0.25), (0.06, 0.21)]
+    _prism_xz(p, wh, _rounded_poly(body, [0, 0, 0.03, 0.04, 0.03, 0.02]), 0.04, d - 0.08, bevel=0.008)
+    _prism_xz(p, gry, _rounded_poly([(0.13, 0.08), (w - 0.03, 0.08), (w - 0.03, 0.20), (0.13, 0.20)], [0.02] * 4),
+              0.036, 0.04, bevel=0.002)                                                     # front looper cover
+    p.box(dk, 0.13, w - 0.03, 0.0355, 0.036, 0.136, 0.138)                                  # cover seam
+    for i in range(4):                                                                      # tension dials in a recess
+        x = 0.13 + i * 0.038
+        p.box(dk, x - 0.016, x + 0.016, 0.07, 0.10, 0.247, 0.251)
+        c = "#7A1F3D"                                                                       # lab photo i-023: maroon
+        p.cyl(mat(f"Ovl_Dial_{c[1:]}", c, 0.45), (x, 0.085, 0.24), (x, 0.085, 0.262), 0.014, seg=20)
+    p.cyl(ch, (0.08, 0.07, 0.21), (0.08, 0.07, 0.11), 0.003, seg=8)                         # needle bar
+    p.cyl(ch, (0.08, 0.07, 0.11), (0.08, 0.07, 0.085), 0.0007, seg=6)
+    p.box(ch, 0.06, 0.10, 0.04, 0.10, 0.072, 0.076, bevel=0.001)                            # presser foot
+    p.box(ch, 0.02, 0.13, 0.03, 0.12, 0.07, 0.0715)                                         # work plate
+    p.cyl(wh, (w - 0.01, d * 0.45, 0.17), (w + 0.006, d * 0.45, 0.17), 0.05, seg=36)       # hand wheel
+    p.cyl(gry, (w + 0.006, d * 0.45, 0.17), (w + 0.016, d * 0.45, 0.17), 0.047, seg=36)
+    ty = d - 0.04                                                                           # thread stand
+    p.box(gry, 0.04, w - 0.03, ty - 0.03, ty + 0.03, 0.07, 0.08, bevel=0.003)
+    p.cyl(ch, (w / 2, ty, 0.08), (w / 2, ty, h * 1.75), 0.004, seg=10)                      # telescopic pole
+    p.box(gry, 0.04, w - 0.04, ty - 0.008, ty + 0.008, h * 1.75, h * 1.75 + 0.012, bevel=0.003)   # guide bar
+    for i in range(4):
+        x = 0.07 + i * 0.065
+        p.cyl(ch, (x, ty, 0.08), (x, ty, 0.20), 0.003, seg=8)                              # cone pins
+        _cone(p, M["spools"][i], (x, ty, 0.085), (x, ty, 0.195), 0.030, 0.012, seg=24)      # thread cones
+        p.cyl(ch, (x, ty - 0.004, h * 1.75 + 0.012), (x, ty - 0.004, h * 1.75 + 0.02), 0.004, seg=8)  # guide eyes
+        th = mat(f"Ovl_Thread_{i}", "#EDEDED", 0.6)
+        p.cyl(M["spools"][i], (x, ty, 0.195), (x, ty - 0.004, h * 1.75 + 0.012), 0.0004, seg=4)     # thread up
+        p.cyl(M["spools"][i], (x, ty - 0.004, h * 1.75 + 0.012), (0.10 + i * 0.03, 0.10, 0.251), 0.0004, seg=4)
+    p.box(mat("Fabric_Jersey", "#3F5E8C", 0.9), -0.10, 0.12, 0.05, 0.11, 0.0715, 0.0725)    # jersey strip through
+    p.box(mat("Thread_White", "#F2F2F2", 0.6), -0.10, 0.08, 0.048, 0.056, 0.0725, 0.0735)   # overlocked edge
+    for x in (0.03, w - 0.03):
+        for y in (0.04, d - 0.04):
+            p.cyl(M["rubber"], (x, y, -0.004), (x, y, 0.0), 0.009, seg=10)
     return p
 
 
 def dust_collector(w=0.84, d=0.50, h=2.20):
-    """ACword FT100 single-bag collector: stand, motor/impeller, white filter bag, clear lower bag."""
+    """ACword FT100 single-bag collector (lab photo i-012): grey stand, motor/impeller, white felt filter bag with the
+    blue ACword band, blue clamp ring at the waist, clear lower chip bag about a third full of chips."""
     p = Part()
     cx = w / 2
     for x in (0.08, w - 0.12):
         for y in (0.08, d - 0.12):
             p.box(M["dark"], x, x + 0.04, y, y + 0.04, 0.0, 1.0)
+    blue = mat("ACword_Blue", "#1F4FA8", 0.4)
     p.cyl(M["dark"], (cx, d / 2, 0.98), (cx, d / 2, 1.06), 0.27, seg=32)                       # ring
+    p.cyl(blue, (cx, d / 2, 1.055), (cx, d / 2, 1.095), 0.247, seg=40)                        # clamp band
     p.cyl(M["grey"], (cx - 0.05, d / 2, 1.12), (cx + 0.30, d / 2, 1.12), 0.17, seg=28)         # motor
     p.cyl(M["grey"], (cx, -0.02, 1.12), (cx, d / 2, 1.12), 0.06, seg=20)                       # inlet
-    p.cyl(M["felt"], (cx, d / 2, 1.06), (cx, d / 2, h - 0.06), 0.24, seg=32)                   # filter bag
-    bmesh.ops.create_uvsphere(p.bm(M["felt"]), u_segments=32, v_segments=8, radius=0.24,
+    p.cyl(M["felt"], (cx, d / 2, 1.06), (cx, d / 2, h - 0.06), 0.24, seg=40)                   # filter bag
+    bmesh.ops.create_uvsphere(p.bm(M["felt"]), u_segments=40, v_segments=8, radius=0.24,
                               matrix=Matrix.Translation((cx, d / 2, h - 0.06)) @ Matrix.Scale(0.25, 4, (0, 0, 1)))
-    p.cyl(M["bag"], (cx, d / 2, 0.10), (cx, d / 2, 0.98), 0.24, seg=32)                       # chip bag
+    for k in range(9):                                                                         # blue ACword band (front)
+        a0 = math.radians(-24 + k * 6)                                                       # local -y = the front
+        p.box(blue, cx + 0.2405 * math.sin(a0) - 0.013, cx + 0.2405 * math.sin(a0) + 0.013,
+              d / 2 - 0.2405 * math.cos(a0) - 0.004, d / 2 - 0.2405 * math.cos(a0) + 0.004, 1.30, 1.72)
+    clear = mat("ChipBag_Clear", "#DCE6EA", 0.12, coat=0.6)
+    _b = next(n_ for n_ in clear.node_tree.nodes if n_.type == "BSDF_PRINCIPLED")
+    _b.inputs["Alpha"].default_value = 0.28
+    if hasattr(clear, "surface_render_method"):
+        clear.surface_render_method = "BLENDED"
+    p.cyl(clear, (cx, d / 2, 0.10), (cx, d / 2, 0.98), 0.24, seg=40)                           # clear chip bag
+    chips = mat("Chips_Wood", "#C8A877", 0.95)
+    _cone_mesh = lambda r0, r1, z0, z1: bmesh.ops.create_cone(p.bm(chips), cap_ends=True, segments=36, radius1=r0,
+                                                               radius2=r1, depth=z1 - z0,
+                                                               matrix=Matrix.Translation((cx, d / 2, (z0 + z1) / 2)))
+    _cone_mesh(0.232, 0.225, 0.11, 0.36)                                                       # chips inside
+    _cone_mesh(0.225, 0.12, 0.36, 0.42)
     return p
-
 
 def control_box(w=0.50, d=0.30, h=0.70):
     p = Part()
@@ -1149,47 +1395,62 @@ def build():
     # ---- print farm: build_print_farm.py (run it after this script)
     k = 0
 
-    # ---- CNC room: ShopBot PRS Alpha 120 along the interior wall (x 24.15, 0.10 m gap), collector out by the far
-    #      glass corner (user layout, 2026-10-07). Moved back to y 17.15-21.45 when the room's front wall became
-    #      flush with the mural wall (y 21.66, user 2026-10-08): x 21.74-24.05, y 17.90-21.56; control box under the
-    #      PC station (build_cnc_room.py)
-    # Real footprint of the PRSalpha 120-60 (ShopBot spec sheet: L 144" x W 91" x H 67" = 3.66 x 2.31 x 1.70 m;
-    # cut area 120" x 60"). Was 4.30 x 2.15 (wrong for any PRS size). The 96-60 would be 3.05 x 2.31.
-    W, Lg = 2.31, 3.66
-    sb_loc = Vector((24.05 - W, 21.56 - Lg, 0.0))
-    shopbot(W, Lg).emit("ShopBot_PRSAlpha_120", col, sb_loc, 0.0)
+    # ---- CNC room: ShopBot PRSalpha 120-60 (HÍ's machine; Magnús 2026-11-26, ShopBot spec sheet: 3.66 x 2.31 m
+    #      footprint, 3.28 x 1.55 m movement; the wiki still says 144-60, MPTVPC is correcting it). Geometry = the
+    #      teaching wiki's own generator (MagnusPetursson/shopbot-prsalpha-wiki build.mjs) re-run with the 120-60
+    #      table and travel, NOT scaled: rails, racks, side beams, trough and deck are shorter, legs/bearers/control
+    #      box respaced, every part keeps its size (assets/wiki/README.md): 3.58 x 2.33 m table, 0.90 m deck, gantry parked, floor-standing dust boom, under-table
+    #      control box + VFD, cable carriers and hoses at rest. Placement (mine): long axis along the room, boom end
+    #      to the loading door, far end where it was, x-chain side to the glass aisle, far side 45 mm off the interior wall; front end at
+    #      y 21.26 so the glass door's 1.0 m swing clears the x-chain (it touched the old machine too). Left out of
+    #      the wiki set: its PC cart + pendant (the PC station is ours), its generic collector (the lab's ACword
+    #      FT100 stands in the same spot; the floor hose is retargeted to its inlet), its demo stock/screws/clamps
+    #      and the z-plate on the stock (build_jobs puts our job on the deck).
+    _w = {}
+    _HERE = bpy.path.abspath("//scripts/")
+    exec(open(_HERE + "wiki_machine.py").read(), _w)
+    sb_x0, sb_y0 = 24.09, 21.26 - 3.581                                 # wiki (0, 0) = far end; table end (operator end)
+    #      at room y 21.26 as before: the operator-end parts (x-chain end, control box, end legs) sit where the 144-60's
+    #      did, so the glass door's swing still clears by 44 mm; the 0.61 m saved goes to the loading zone
+    METAL = {"alu": 1.0, "rail": 1.0, "gearbox": 0.9, "collet": 1.0, "carbide": 1.0, "zplate": 1.0, "prox": 0.8,
+             "copper": 1.0, "clamp": 1.0, "shard": 1.0, "spindle": 0.0, "steel": 0.15}
+    sb_done = {}
+    # lab photo i-003, measured on the apron, leg and gantry end plate: one dark violet-navy paint (#151C45) for the
+    # stand, side beams and the wiki's blue plates (gantry ends, carriage). Semi-gloss, no coat (a coat over dark paint read milky/powdery).
+    NAVY = _w["srgb_mat"](bpy, "SB_frame_navy", "#151C45", 0.26)
+
+    def sb_mat(name, e, mats):
+        if name == "plate" or (e["name"].startswith(("side.", "stand."))
+                               and not e["name"].startswith(("stand.nut", "stand.stem", "stand.pad"))):
+            return NAVY
+        if name == "mdf":
+            return M["mdf"]
+        if name == "ply":
+            return lib["MAT"]["ply"]
+        key = f"SB_{name}"
+        if key in sb_done:
+            return sb_done[key]
+        c, sp = _w["srgb_to_lin"](mats[name]["rgb"]), mats[name]["spec"]   # wiki colours are sRGB display values
+        m_ = bpy.data.materials.get(key) or bpy.data.materials.new(key)
+        sb_done[key] = m_
+        m_.use_nodes = True
+        bs = next(n_ for n_ in m_.node_tree.nodes if n_.type == "BSDF_PRINCIPLED")
+        bs.inputs["Base Color"].default_value = (*c, 1)
+        bs.inputs["Metallic"].default_value = METAL.get(name, 0.0)
+        bs.inputs["Roughness"].default_value = max(0.12, 0.72 - 0.6 * sp)
+        if name in ("led", "label"):
+            bs.inputs["Emission Color"].default_value = (*c, 1)
+            bs.inputs["Emission Strength"].default_value = 0.6 if name == "led" else 0.0
+        m_.diffuse_color = (*c, 1)
+        return m_
+    skip = re.compile(r"^(pc\.|pendant|tray|collector|stock|screw|clamp|cable\.(pendant|usb)|zplate$|zplate\.post$)")
+    # hose.floor ends at the wiki collector's inlet (room 20.81, 17.06, 1.20): move it to the ACword inlet
+    # (21.50, 16.72, 1.12). Local frame = room rotated -90 deg: local (dx, dy) = (room dy, -room dx).
+    sbp, nparts, _d = _w["wiki_part"](Part, _HERE + "../assets/wiki/shopbot_prsalpha_120_60.json", sb_mat, skip=skip,
+                                       retarget={"hose.floor": (0.27 - 0.609, -0.69, -0.08)})
+    sbp.emit("ShopBot_PRSalpha_120_60", col, Vector((sb_x0, sb_y0, 0.0)), math.pi / 2)
     place(dust_collector(), "ACword_FT100", col, 21.50, 16.45, 0.0, 0.84, 0.50, "+y")
-    place(control_box(), "ShopBot_Control", col, 24.62, 19.08, 0.0, 0.50, 0.30, "-y")
-    # dust extraction: brush skirt on the spindle, ribbed hose up to a ceiling-hung swing boom (40x40 profile on
-    # a drop rod by the collector), along the boom in rings, spring balancer at the boom end, down to the inlet
-    gy = sb_loc.y + Lg * 0.42
-    hx = sb_loc.x + W * 0.45
-    sx, sy = hx, gy - 0.21                                              # spindle axis
-    dx = Part()
-    dx.cyl(mat("Brush_Black", "#141414", 0.95), (sx, sy, 0.845), (sx, sy, 0.905), 0.108, seg=32)   # brush skirt
-    dx.cyl(M["hose"], (sx + 0.07, sy, 0.95), (sx + 0.11, sy, 1.10), 0.045, seg=20)                 # shoe port
-    pv, end = Vector((21.65, 17.55, 2.90)), Vector((sx, sy - 0.10, 2.90))
-    axis = end - pv
-    dx.cyl(M["galv"], (pv.x, pv.y, 3.93), (pv.x, pv.y, pv.z + 0.06), 0.03, seg=16)                 # drop rod
-    dx.cyl(M["galv"], (pv.x, pv.y, pv.z + 0.02), (pv.x, pv.y, pv.z + 0.08), 0.07, seg=24)           # swivel bearing
-    q = axis.to_track_quat("Z", "Y").to_matrix().to_4x4()
-    bmesh.ops.create_cube(dx.bm(lib["MAT"]["profile"]), size=1.0,
-                          matrix=Matrix.Translation(pv + axis / 2) @ q @ Matrix.Diagonal((0.04, 0.04, axis.length, 1)))
-    dx.cyl(M["galv"], (pv.x, pv.y, 3.55), tuple(pv + axis * 0.6 + Vector((0, 0, 0.02))), 0.004, seg=8)  # tie rod
-    for t in (0.2, 0.42, 0.64, 0.86):                                                                 # hose rings
-        c = pv + axis * t - Vector((0, 0, 0.12))
-        dx.cyl(M["galv"], tuple(c + Vector((0, 0, 0.10))), tuple(c + Vector((0, 0, 0.065))), 0.004, seg=6)
-        bmesh.ops.create_cone(dx.bm(M["galv"]), cap_ends=False, segments=24, radius1=0.066, radius2=0.066, depth=0.012,
-                              matrix=Matrix.Translation(c) @ q)
-    dx.box(M["dark"], end.x - 0.04, end.x + 0.04, end.y - 0.03, end.y + 0.03, 2.72, 2.88, bevel=0.006)  # balancer
-    dx.cyl(M["galv"], (end.x, end.y, 2.72), (end.x, end.y, 2.30), 0.0015, seg=6)
-    dx.emit("ShopBot_DustBoom", col, Vector((0, 0, 0)), 0.0)
-    path = [Vector(v) for v in ((sx + 0.11, sy, 1.10), (sx + 0.14, sy - 0.02, 1.45), (end.x + 0.06, end.y + 0.02, 2.05),
-                                (end.x, end.y, 2.26))]
-    path += [pv + axis * t - Vector((0, 0, 0.12)) for t in (0.86, 0.64, 0.42, 0.2)]
-    path += [Vector(v) for v in ((21.60, 17.40, 2.55), (21.52, 17.15, 1.90), (21.50, 17.00, 1.35), (21.50, 16.86, 1.14),
-                                 (21.50, 16.72, 1.12))]
-    ribbed_hose(M["hose"], path, 0.055).emit("ShopBot_DustHose", col, Vector((0, 0, 0)), 0.0)
+    print("ShopBot from the wiki:", nparts, "parts")
     return k, hidden
 
 

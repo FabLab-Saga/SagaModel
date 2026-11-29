@@ -1,11 +1,16 @@
 # Fab Lab SAGA — Blender model (project brief for the agent)
 
-Authoritative project state as of 2026-11-26 (modelling workstation). Built up since 2026-10-08: hidden
+Authoritative project state as of 2026-11-26 (modelling workstation). BRANCH `alternate-ideas` (Magnús 2026-11-26:
+"continue iterating without me; where a choice is unsure pick the best and do everything on a branch; anything but
+the walls"): everything after main 4a2833f is my own design on this branch, for him to review and merge or drop. Built up since 2026-10-08: hidden
 leftovers deleted, every listed machine modelled (MACHINES.md), on-call desk + Fab Lab TV, GULLVALLA lounge, back staff
 area, CNC room, corner-bay entrance + hall set, layout system (layout/), theft lock-down (private plan in Vinnuskjol;
-done E1 print farm, E2 hand-tool wall, E3 tool library, E4 electronics, E5 cutter corner, E8 work tables), electronics
-re-layout + bank-wall counter, spine shrunk one bay, work tables option 7b, one project in progress per table, third-party
-models removed. NEXT: E6 craft corner, then E7 laser room, E9 CNC room (ask before designing each).
+done E1 print farm, E2 hand-tool wall, E3 tool library, E4 electronics, E5 cutter corner, E8 work tables; on the branch
+also E6 craft corner, E7 laser room, E9 CNC room, my designs: the lock-down plan is complete), electronics re-layout + bank-wall counter, spine shrunk one bay,
+work tables option 7b, one project in progress per table, third-party models removed. Branch also has: jobs in progress
+on 8 machines, remodelled sewing/embroidery/overlocker/Prusa LCD/stool kit, 7 reframed cameras. Review: `tools/review_sheets.sh`
+(all cameras -> renders/tmp/sheets/review_*.png). Open ideas: demo-shelf projects from the teaching wikis' workpieces
+(SRM-20 board, xTool coupon), Cam_Cutaway needs the upper floors.
 Renders/film only on his request (RENDER.md).
 This is a Hermes project; this file is the agent's own brief (Magnús): keep it current in every commit, no permission
 needed (renamed from CLAUDE.md 2026-11-25). Read this first; then `git log --oneline` for history, `LICENSES.md` for
@@ -71,7 +76,7 @@ A later project: a Blender add-on that generates the user's black-profile shelvi
   `build_services` → `build_lighting` → `build_machines` → `build_print_farm` → `build_laser_room` → `build_bank_lounge` →
   `build_sofas` (ALWAYS after bank_lounge) → `build_craft_spine` → `build_worktables` → `build_life` (needs WorkTables) →
   `build_microelectronics` → `build_felt_dividers` → `build_textile` → `build_bank_walls` → `build_cupboard` → `cleanup_leftovers` →
-  `build_material_storage` → `build_entrance_bay` → `build_escape_doors` → `build_hall_entrance` → `build_welcome` → `build_staff_area` → `build_cnc_room` → `build_signs` → `apply_pbr` → `detail_materials` → `fix_glass` →
+  `build_material_storage` → `build_entrance_bay` → `build_escape_doors` → `build_hall_entrance` → `build_welcome` → `build_staff_area` → `build_cnc_room` → `build_jobs` (after every machine builder) → `build_signs` → `apply_pbr` → `detail_materials` → `fix_glass` →
   `add_cameras` → `purge_hidden`.
   Builders added 2026-10-08: `build_lighting` (LED arrays + spots), `build_laser_room` (laser room incl. central
   exhaust; machine models live in build_machines), `build_cupboard` (mural-wall cupboard), `cleanup_leftovers`
@@ -164,6 +169,9 @@ A later project: a Blender add-on that generates the user's black-profile shelvi
   under the interior window; safety station + 3 offcut bins on the WNW wall. ONE central exhaust (`Exhaust_Central`):
   rear ports → manifold behind the bench → riser (y 25.17) → ceiling collector (Epilog branch joins) → inline fan →
   up through the slab to the building's vent. Keep both doors and a ≥1.0 m aisle clear.
+  E7 (branch, my design): the bench bay under the staging end (next to the xTool) is a lockable cupboard (acrylic pair,
+  e-lock) with a foam parking spot for the xTool F1 Ultra + controller, spare beds and boxes; the flat files moved one
+  bay towards the Epilog (bench local x runs from the ESE end).
 - **Print farm** (`build_print_farm.py`, collection PrintFarm) against the laser room's NNE partition, x 28.78–29.50,
   y 21.95–25.31: one 3.36 m profile wall, 5 bays x 3 rows of birch cells (decks 0.12/0.80/1.48/2.16) + open spool top.
   7 Prusa MK3S+ (user decision), EACH IN ITS OWN CABIN: birch sides/back, clear acrylic door hinged on the left post
@@ -182,12 +190,16 @@ A later project: a Blender add-on that generates the user's black-profile shelvi
   the rest stays clear so the ShopBot is visible from the main room. The colleague's glazed front
   (y 23.05) is cut away (`Cut_CNC_Front`/`Cut_CNC_Side`), the strip in front is main lab. The colleague's 1.08 x 2.49 m hallway door was invented (user): replaced by a normal
   Icelandic interior door (90 x 210, frame + casings, wall completed to the slab), the knocked-down WC's doorway next
-  to it walled up. ShopBot PRS Alpha 120-60 at its REAL size 3.66 x 2.31 x 1.70 (spec sheet; was 4.30 x 2.15) kept
-  along the INTERIOR wall (my call; room 3.34 m wide), at x 21.74–24.05, y 17.90–21.56, ~0.9 m aisle on the glass
-  side; ACword FT100 in the far glass corner; ribbed hose on a ceiling-hung swing boom (`ShopBot_DustBoom`). Operator
-  corner in the ex-WC bay:
-  standing PC station (control box under it, e-stop pendant) + tool bench with drawers and pegboard (bits, wrenches,
-  ear defenders, glasses). Shop vac + extinguisher by the WNW wall. (Clearance ignored per user.) No SRM-20s here.
+  to it walled up. ShopBot = HÍ's PRSalpha 120-60 (Magnús 2026-11-26, ShopBot spec sheet 3.66 x 2.31 footprint; the wiki's 144-60 was wrong, MPTVPC is correcting the wiki): the
+  geometry is the lab's ShopBot teaching wiki's own part list (`assets/wiki/`, `scripts/wiki_machine.py`, imported in
+  build_machines.py as `ShopBot_PRSalpha_120_60`; the wiki generator re-run at 120-60, not scaled - assets/wiki/README.md): 3.58 x 2.33 m table, deck 0.90, gantry parked, floor-standing dust
+  boom by the loading end, hose to the ACword FT100 inlet, under-table control box + VFD, cable carriers. Along the
+  interior wall (far side 0.20 m off it), table x ~21.62-24.10, y 17.68-21.26 (+ end braces to 21.52; operator end kept
+  where the 144-60 had it, the 0.61 m saved went to the loading zone);
+  the glass door's swing clears the x-chain by 44 mm, PC station desk 0.175 m. Operator corner in the ex-WC bay:
+  standing PC station (e-stop pendant; the old separate control box is gone, the wiki's is under the table) + tool bench with drawers and pegboard (bits, wrenches,
+  ear defenders, glasses); E9 (branch, my design): the pegboard is inside a 0.20 deep ply wall cabinet behind an acrylic
+  pair with one e-lock. Shop vac + extinguisher by the WNW wall. (Clearance ignored per user.) No SRM-20s here.
   WNW end wall (y 14.87–15.08): the 2.32 m gap (x 22.40–24.72) is a LOADING DOOR - classic double door, two
   swinging leaves (user); painted-steel leaves 2 x 1.10 x 2.40, opening outward (my details). Glass WINDOWS either
   side of it and ABOVE the door frame (user); façade-style dark frames, glazing to 3.60. Outside: concrete pavers
@@ -218,6 +230,36 @@ A later project: a Blender add-on that generates the user's black-profile shelvi
   moved 0.30 m towards the workshop) y 29.465, x 21.50–27.82 (starts past the cutter counter), 0.04 m between
   frames; panel 3's column-end foot is set in 0.30 m and clears the column by ~6 cm. Each is a layout item, movable
   to block noise or divide the area. No zone signs (all removed 2026-11-26, Magnús: better signs later).
+- **Teaching-wiki machines** (branch 2026-11-26, Magnús: use the teaching wiki models): `assets/wiki/` + 
+  `scripts/wiki_machine.py`. ShopBot PRSalpha 120-60 (see CNC room) and the Epilog Fusion Edge 24 (laser room;
+  envelope 1055 x 834 x 967 from the wiki, lid closed with a smoked clear window so bridge/head/sheet read, table
+  focused, head mid-sheet; logos re-drawn as the wiki does: white emblem + bold/thin wordmarks on fascia, lid band,
+  both side covers, in Roboto). The exhaust branch meets the wiki model's rear port (centre, z 0.637).
+  xTool F1 Ultra (`xtool_wiki()` in build_laser_room.py): home pose, translucent green shield (alpha 0.30), the wiki's
+  engraved anodised tag as its job (my slate-coaster job is gone), controller moved to its staging side; the manifold
+  flex meets its low rear outlet. Roland SRM-20 x2 (`srm20_wiki()` in build_microelectronics.py): 1 posed milling
+  (table Y 45, carriage X 60, end mill on the copper; build_jobs' board on the wiki's blank), 2 at home. The Prusa
+  wiki is excluded (GPL Prusa STLs). Unused old builders (shopbot/epilog/xtool/srm20 in build_machines.py) are gone
+  or unused - the wiki JSON is the source.
+- **Remodels on the branch** (2026-11-26, from product photos): Brother sewing + embroidery machines (`_sew_body`:
+  moulded C-arm prism, buttons, screen, needle area; embroidery unit + hoop with a part-stitched hex badge), Brother
+  M343D overlocker (tension dials, thread stand, cones), Prusa MK3S+ LCD unit (tilted face, 20x4 text, knurled knob).
+  Work table 2's CNC stool dry fit now matches the ShopBot nest (ø340 seat with ply laminations, tapered wedged legs,
+  stretcher, open mortise for the third leg).
+  Glowforge Pro: dark cavity liner, lid coat 0.25 (`_acrylic(coat=)`). `_prism_xz`/`_rounded_poly`/`_cone` in
+  build_machines.py are the helpers for silhouette-based machine bodies. A footprint change means re-registering the
+  item (delete its yaml entry, rebuild, export) - apply() otherwise shifts the new geometry to the old centre.
+- **Machines at work** (branch, my design; `build_jobs.py`, collection Jobs): jobs built in each machine's frame and
+  registered as `on:` items of the machine: ShopBot mid-way through the CNC-stool nest (seats cut, leg row under the
+  spindle), Glowforge Pro HD 1 cutting the finger-joint box (inner bed lights on), SRM-20 1 isolation-milling an ATtiny board
+  (wiki model posed milling), the xTool with the wiki's engraved tag, Prusa 01/03/04/06 printing with each nozzle on
+  its job (`PRUSA_ZX` in build_print_farm.py; prusa(zx=)). 04 prints SAGA keyring tags: `scripts/saga_tag.py` ports the
+  teaching wiki's original tag generator (Hermes on the coordinator host: original geometry; port uses Roboto Bold).
+  The wiki machine models themselves are NOT used (procedural WebGL, rights reserved; the Prusa one contains GPL
+  Prusa STLs). The
+  Glowforge Pro shell is hollow under a see-through tinted lid with a crumb tray. After changing a job's geometry run
+  `python3 tools/rehost_jobs.py drop`, rebuild jobs, `layout_export.py`, then `tools/rehost_jobs.py host` (the exporter
+  keeps old poses and hosts jobs on benches otherwise).
 - **Lock-down detail** (`scripts/lockdown.py`, exec'd by builders): clear acrylic leaves hung in pairs, one surface
   RFID electronic cabinet lock per pair (Magnús: acrylic doors, electronic locks where reasonable; the detail is my
   design). Enclosure door objects carry `layout_skip` and belong to their item's `objects`. Portable tools live behind
@@ -260,6 +302,11 @@ A later project: a Blender add-on that generates the user's black-profile shelvi
   bench on the SSW glass (x 31.65–32.45, y 28.18–30.08) with the red industrial clam press (Secabo TC7-based),
   Eazao Zero clay printer (stand-in, lab unsure; microwave + clay below) and
   Creality CR-10 Max. Main circulation x 28.0–29.5 stays clear.
+  E6 (branch, my design): lockable cupboard under the sewing bench's glass end (lx 0.04–0.70, clear of the three knee
+  spaces) with both EasyPresses + a pull-out tray of mug blanks; steel angle cleats hold the LOKLiK; lockable cupboard
+  under the whole large-format bench (2 bays, acrylic pairs, e-lock each): microwave + clay + spools, and a pull-out
+  tray where the sewing/embroidery machines and overlocker go overnight (shown out in use). `under_cupboard()` in
+  build_textile.py is the reusable detail.
 - **Lounge** (by the SSW glass; `conversation_pit()` + `gullvalla()` in build_bank_lounge.py): CONVERSATION PIT - two
   IKEA GULLVALLA 2-seat sofas, one Silkeryd grey-green, one Silkeryd dark grey-beige (user's choice; real size 142 x 83 x 78, seat 42; rolled arms, two
   seat + two loose back cushions, black turned legs; modelled from IKEA photos) FACING EACH OTHER across a low birch
@@ -314,6 +361,14 @@ A later project: a Blender add-on that generates the user's black-profile shelvi
   portal around its door; logo "FAB LAB SAGA".
 - **Art piece** above the demo bays (`hex_relief` in build_demo.py): ~700 3D-printed hex tiles, brand gradient,
   wave depths, lit by `Art_Spot`. Replaced the "make anything" neon (user: ugly, cliché - no neon signs). Zone signs removed 2026-11-26 (`build_signs.py` now has an empty list; Magnús: better signs later).
+- Colour pass against the lab photos (2026-11-26; refs/equipment PDF, `pdfimages -png -p`, img-001-NNN; peers have
+  no other photos of the lab machines): ShopBot stand/sides blue (photo 003 - probably VoN's PRS Alpha 120; HÍ's is
+  also a 120-60, colour inferred), Epilog navy bands and white sides (001), xTool graphite body/roof with a deep-green
+  shield (014), SRM-20 white sides with the DGSHAPE wordmark (005), Aura deep-orange transmissive lid over a dark bed
+  (002), Prusa satin sheet (006), GS-24 charcoal (010), overlocker maroon dials (023), Mayku FormBox rebuilt to the
+  photo (011), ACword blue band and clamp, clear chip bag with chips (012). wiki_machine.gl_material_factory now
+  re-applies colours on every rebuild (it used to keep a stale cached .blend material) and takes colours= and
+  part_overrides=. Tinted acrylic = transmission, not alpha (alpha lit by the windows reads opaque).
 
 ## Look rules
 - Photorealism (user's choice). It's a LAB, not a house: no rugs, no indoor plants, no homey décor.
@@ -337,7 +392,8 @@ A later project: a Blender add-on that generates the user's black-profile shelvi
 
 ## Open items
 - On-site 360° photo for the window view → `refs/skybox/` (current HDRI is a CC0 stand-in).
-- CNC model settled (Magnús 2026-11-25): PRS Alpha 120-60 as modelled, stock 3 x 1.5 m, reduced clearance accepted.
+- CNC model: PRSalpha 120-60 (Magnús 2026-11-26: second largest, 120x60; the wiki's 144-60 was the error). Built with
+  the wiki's generator re-run at 120-60 (assets/wiki/README.md); re-export once MPTVPC pushes the wiki correction.
 - Stairwell (Magnús 2026-11-25): the windowless box x 29.2–34.3, y 12.8–16.1 at the ShopBot end is its exterior; no
   door from the lab; interior not modelled. The room behind the staff room is electrical/storage.
 - Signs: the source PDFs' typos (VERKÆRI, ELECTRONCS) are fixed in assets/signs by `scripts/make_signs.py`, which
@@ -356,6 +412,8 @@ A later project: a Blender add-on that generates the user's black-profile shelvi
   switch Ground_Paving/Ground_Grass ON (hidden in the file; otherwise the HDRI ground shows as a static zoomed picture).
 - Cameras reframed 2026-11-25 (`scripts/reframe_cameras.py`): Entrance, Lounge, SecretDoor; new Cam_EntranceHero
   (TV + on-call desk) and Cam_ToolLibrary (no shot_order yet: not in the finals set until Magnús picks).
+  Branch 2026-11-26: FeltDetail, Craft, SewingDetail, Micro, Workshop, ShopBot reframed too (old framings in the script
+  for undo; my framings), and LaserDetail (now from above the lid). Cam_Cutaway still shows the slab top (upper floors not modelled): unused.
 - Confirmed by the lab: Epilog is 80 W; scanner is a handheld one; presses = a LOKLiK + a classic red industrial
   clam press (+ the Cricut ones); the Flashforge model doesn't matter. Still unknown (stand-ins in the model): clay
   printer (Eazao Zero; lab unsure), handheld scanner model, red press model, LOKLiK model, Brother sewing/embroidery,

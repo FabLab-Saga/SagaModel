@@ -504,17 +504,58 @@ def component_storage(m, col):
     dob = cdoor.emit("WindowCabinets_Doors", col, Vector((0, 0, 0)))
     for o in [dob, *dob.children_recursive]:
         o["layout_skip"] = True
-    # (C) one bay (the second from the bench, so its doors swing clear of the bench end) behind acrylic doors:
-    # locked drawers for meters and soldering spares (lockdown, Magnús 2026-11-25; my placement).
-    cd = Part()
-    b0, b1 = Y0 + Lu / 3, Y0 + 2 * Lu / 3
-    ld["door_run"](cd, "+x", XB + D + 0.024, b0 + 0.02, b1 - 0.02, 0.10, H - 0.03, leaves=2, lock_z=0.75)
-    dob = cd.emit("ComponentStorage_Doors", col, Vector((0, 0, 0)))
-    for o in [dob, *dob.children_recursive]:
-        o["layout_skip"] = True
+    # (C) the middle bay's drawers lock with a pin (Magnús 2026-11-26: "drilling a pin down through each drawer,
+    # locking at the top"; replaced my acrylic doors in front of the drawers): a 12 mm steel rod drops from the top
+    # through a hole in every drawer's side rail, just behind the fronts at the bay's right side; its head ends in the
+    # top, under a lock housing on the top's front edge (clear of the upper cabinet's doors) (keyed cylinder; the RFID lock fits the same housing).
+    pin = Part()
+    steel = mat("Pin_Steel", "#B9BDC1", 0.25, metal=1.0)
+    xa, xb, _, _, _ = slots[(1, 0)]
+    px, py = xb - 0.030, 0.034                                          # local: behind the fronts (0.016), in the bay
+    pin.cyl(steel, (px, py, 0.10), (px, py, H + 0.014), 0.006, seg=16)  # through every drawer, head in the top
+    pin.box(blk, px - 0.030, px + 0.030, -0.026, -0.010, H + 0.001, H + 0.024, bevel=0.002)  # lock on the top's edge
+    pin.cyl(steel, (px, -0.026, H + 0.0125), (px, -0.028, H + 0.0125), 0.008, seg=24)        # key cylinder face
+    pin.box(gap, px - 0.0012, px + 0.0012, -0.0286, -0.0280, H + 0.0075, H + 0.0175)        # keyway
+    pin.emit("ComponentStorage_DrawerPin", col, loc, rot)
 
 
 # ---------------------------------------------------------------- build
+
+
+def srm20_wiki(milling=False):
+    """Roland monoFab SRM-20 from the lab's teaching wiki (saga-wiki-srm20, machine.gl.mjs: outside size, table and
+    travel from the Roland manual; branch 2026-11-26). Home pose: cover closed, table forward, head up. milling=True
+    (SRM-20 1, my pose for build_jobs' board): carriage at X 60, table at Y 45, end mill down on the copper (Z 3.3)."""
+    _w = {}
+    exec(open(HERE + "wiki_machine.py").read(), _w)
+    # lab photo i-005 (the lab's units are DGSHAPE-branded): white side panels (wiki: amber plates/liners), the
+    # cover lettering reads DGSHAPE (wiki: Roland) - the baked wiki lettering is skipped, srm20_lettering() adds it
+    shell = _w["srgb_mat"](bpy, "SRM_side_white", "#EDEDEA", 0.35)
+    grip = _w["srgb_mat"](bpy, "SRM_side_grip", "#C9CBCC", 0.4)
+    rx = _w["re"].compile
+    f = _w["gl_material_factory"](bpy, "SRM", glass_alpha={"smoke": 0.30},
+                                  part_overrides=[(rx(r"Plate$|Liner$"), shell), (rx(r"WindowBead$|Grip$"), grip)])
+    off = {"table": (0, -45, 0), "stock": (0, -45, 0), "xcar": (60, 0, 0), "head": (60, 0, 3.3)} if milling else None
+    p, _ = _w["wiki_tri_part"](Part, HERE + "../assets/wiki/srm20.json", f, offsets=off,
+                               skip=rx(r"^(cover\.name|body\.(left|right)Name)$"))
+    return p
+
+
+def srm20_lettering(root):
+    """DGSHAPE wordmark on the cover header (white, as on the lab's units), parented to the machine root."""
+    fb = bpy.data.fonts.get("Roboto-Bold") or bpy.data.fonts.load(bpy.path.abspath("//refs/branding/fonts/Roboto-Bold.ttf"))
+    cu = bpy.data.curves.new(root.name + "_DGSHAPE", "FONT")
+    cu.body, cu.font, cu.size, cu.space_character = "DGSHAPE", fb, 0.0115, 1.08
+    cu.materials.append(mat("SRM_Lettering", "#F2F2F0", 0.4))
+    ob = bpy.data.objects.new(root.name + "_DGSHAPE", cu)
+    root.users_collection[0].objects.link(ob)
+    ob.parent = root
+    ob.matrix_parent_inverse.identity()
+    # header front face: y ~ 0.0889 at z 0.39-0.423 (wiki cover.header), text left at x 0.086 (wiki cover.name)
+    ob.matrix_basis = Matrix.Translation((0.088, 0.0884, 0.4005)) @ Matrix.Rotation(math.pi / 2, 4, "X")
+    return ob
+
+
 def build():
     m = mats()
     scene = bpy.context.scene
@@ -824,7 +865,7 @@ def electronics_commons(m, col):
     # SRM-20s (column end), open on the counter between anchor cleats; milling PC at the end with knee space
     pk = Part()
     for n, sx in enumerate((S2 + 0.08, S2 + 0.60)):
-        mach["srm20"]().emit(f"Roland_SRM20_{n + 1}", col, Vector((sx, cy1 - 0.05 - 0.426, CH)), 0.0)
+        srm20_lettering(srm20_wiki(milling=(n == 0)).emit(f"Roland_SRM20_{n + 1}", col, Vector((sx, cy1 - 0.05 - 0.426, CH)), 0.0))
         for ux, sg in ((sx, -1), (sx + 0.451, 1)):
             for yy in (cy1 - 0.42, cy1 - 0.14):
                 pk.box(MAT["profile"], min(ux, ux + sg * 0.04), max(ux, ux + sg * 0.04), yy, yy + 0.04, CH, CH + 0.003)
