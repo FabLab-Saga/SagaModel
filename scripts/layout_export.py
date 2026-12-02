@@ -78,7 +78,7 @@ EXCLUDE = re.compile(r"(Door|Glass(?!Bench|TW|ToolWall)|Infill|Tiles|Paving|Fixt
 KEEP_FRAME = {"PrintFarm_Frame", "GlassToolWall_Frame"}
 MACHINE = re.compile(r"^(Glowforge|Epilog_FusionEdge|xTool_F1_Ultra$|ShopBot_PRS[Aa]lpha|ACword|Prusa_MK3S|Bambu|"
                      r"Roland_|Cricut_|Mayku|Brother_|Overlock|Creality|Flashforge|Eazao|Clay_Microwave|"
-                     r"Handheld_3DScanner|HeatPress|LOKLiK)")
+                     r"HeatPress|LOKLiK)")
 STORAGE = re.compile(r"Shelving|Rack|Storage|Cab|Cupboard|Cart|ToolLibrary|BoardRack|Bin|DryCell|Demo_Pieces|Box|"
                      r"PrintFarm_Frame|ToolWall|ToolChest|Utilities")
 FURNITURE = re.compile(r"Table|Chair|Stool|Sofa|Pouf|Desk|Bench|Counter|Armchair|PCStation|Stand|FeltFrame")

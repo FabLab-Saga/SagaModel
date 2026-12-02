@@ -778,7 +778,7 @@ items:
     pos: [31.949, 29.2]
     z: 0.75
     rot: -90
-    size: [0.55, 0.302, 0.5]
+    size: [0.537, 0.3, 0.5]
     "on": lab.glassbench
     locked: false
     objects: [Eazao_Zero]
@@ -790,7 +790,7 @@ items:
     pos: [32.019, 29.77]
     z: 0.75
     rot: -90
-    size: [0.462, 0.644, 0.852]
+    size: [0.463, 0.644, 0.697]
     "on": lab.glassbench
     locked: false
     objects: [HeatPress_RedClam]
@@ -844,16 +844,16 @@ items:
     objects: [Creality_CR200B_3]
 
   - id: lab.flashforge-ad5m-pro
-    label: Flashforge AD5M Pro
+    label: Flashforge Finder
     kind: machine
     zone: main-lab
     pos: [29.078, 24.294]
     z: 0.12
     rot: -90
-    size: [0.38, 0.404, 0.456]
+    size: [0.42, 0.42, 0.42]
     "on": lab.printfarm-frame
     locked: false
-    objects: [Flashforge_AD5M_Pro]
+    objects: [Flashforge_Finder]
 
   - id: lab.cricut-mugpress
     label: Cricut MugPress
@@ -868,16 +868,16 @@ items:
     objects: [Cricut_MugPress]
 
   - id: lab.loklik-autopress
-    label: LOKLiK AutoPress
+    label: LOKLiK ImPress Auto 2-Smart
     kind: machine
     zone: main-lab
     pos: [32.06, 27.42]
     z: 0.76
     rot: 180
-    size: [0.5, 0.42, 0.302]
+    size: [0.445, 0.54, 0.33]
     "on": lab.sewingbench
     locked: false
-    objects: [LOKLiK_AutoPress]
+    objects: [LOKLiK_ImPress_Auto_2_Smart]
 
   - id: lab.toollibrary
     label: ToolLibrary
@@ -1278,16 +1278,16 @@ items:
     objects: [Cricut_Maker_3]
 
   - id: lab.handheld-3dscanner
-    label: Handheld 3DScanner
+    label: Creality CR-Scan Lizard
     kind: machine
     zone: main-lab
     pos: [22.502, 28.902]
     z: 0.516
     rot: 0
-    size: [0.365, 0.375, 0.212]
+    size: [0.155, 0.128, 0.173]
     "on": lab.cuttercart
     locked: false
-    objects: [Handheld_3DScanner]
+    objects: [Creality_CR_Scan_Lizard]
 
   - id: lab.clay-microwave
     label: Clay Microwave
@@ -1302,28 +1302,28 @@ items:
     objects: [Clay_Microwave]
 
   - id: lab.cricut-easypress3-1
-    label: Cricut EasyPress3 1
+    label: Cricut EasyPress 2 (1)
     kind: machine
     zone: main-lab
     pos: [32.15, 27.35]
     z: 0.16
     rot: 180
-    size: [0.345, 0.294, 0.119]
+    size: [0.278, 0.278, 0.103]
     "on": lab.sewingbench
     locked: false
-    objects: [Cricut_EasyPress3_1]
+    objects: [Cricut_EasyPress2_1]
 
   - id: lab.cricut-easypress3-2
-    label: Cricut EasyPress3 2
+    label: Cricut EasyPress 2 (2)
     kind: machine
     zone: main-lab
     pos: [31.83, 27.35]
     z: 0.16
     rot: 180
-    size: [0.345, 0.294, 0.119]
+    size: [0.278, 0.278, 0.103]
     "on": lab.sewingbench
     locked: false
-    objects: [Cricut_EasyPress3_2]
+    objects: [Cricut_EasyPress2_2]
 
   - id: lab.loklik-anchors
     label: LOKLiK Anchors
@@ -1332,7 +1332,7 @@ items:
     pos: [32.06, 27.41]
     z: 0.76
     rot: 180
-    size: [0.58, 0.34, 0.035]
+    size: [0.531, 0.34, 0.035]
     "on": lab.sewingbench
     locked: false
     objects: [LOKLiK_Anchors]
@@ -1344,7 +1344,7 @@ items:
     pos: [30.721, 27.46]
     z: 0.756
     rot: 180
-    size: [0.518, 0.259, 0.362]
+    size: [0.518, 0.259, 0.342]
     "on": lab.sewingbench
     locked: false
     objects: [Brother_Embroidery]
@@ -1356,7 +1356,7 @@ items:
     pos: [30.071, 27.493]
     z: 0.756
     rot: 180
-    size: [0.498, 0.285, 0.342]
+    size: [0.453, 0.285, 0.342]
     "on": lab.sewingbench
     locked: false
     objects: [Brother_Sewing]
@@ -1368,7 +1368,7 @@ items:
     pos: [31.252, 27.405]
     z: 0.756
     rot: 180
-    size: [0.451, 0.252, 0.542]
+    size: [0.451, 0.263, 0.542]
     "on": lab.sewingbench
     locked: false
     objects: [Overlock]

@@ -1,6 +1,8 @@
 # Fab Lab SAGA — Blender model (project brief for the agent)
 
-Authoritative project state as of 2026-11-26 (modelling workstation). BRANCH `alternate-ideas` (Magnús 2026-11-26:
+Machine update 2026-12-02: the confirmed fleet is listed in MACHINES.md and layout/TRUTH.md. The Dec 2 candidate is local pending visual review; no push or release is authorized. `scripts/machine_shells.py` shares the existing Part/material system; no new external assets.
+
+November layout history (merged into main). BRANCH `alternate-ideas` (Magnús 2026-11-26:
 "continue iterating without me; where a choice is unsure pick the best and do everything on a branch; anything but
 the walls"): everything after main 4a2833f is my own design on this branch, for him to review and merge or drop. Built up since 2026-10-08: hidden
 leftovers deleted, every listed machine modelled (MACHINES.md), on-call desk + Fab Lab TV, GULLVALLA lounge, back staff
@@ -87,8 +89,8 @@ A later project: a Blender add-on that generates the user's black-profile shelvi
   opening and closes the wall above), `build_cnc_room` (CNC glass front + manifestation, hallway/loading doors, end
   windows, hallway glass end door, outdoor paving, operator corner; `Cut_CNC_*` booleans), `purge_hidden` (deletes
   hidden leftovers). Boolean cutters live in Facade_Cutters, render-hidden AND viewport-hidden (`hide_set(True)`),
-  else the Rendered viewport draws them as solid blocks. ALL machine models (incl. CR-200B, AD5M Pro, CR-10 Max, Eazao,
-  handheld scanner, red clam press, LOKLiK, EasyPress, Mug Press, BEKANT cart (unused since E5)) are functions in build_machines.py; zone builders place them.
+  else the Rendered viewport draws them as solid blocks. ALL machine models (incl. CR-200B, Finder, CR-10 Max, Eazao,
+  handheld scanner, red clam press, LOKLiK, EasyPress, Mug Press, BEKANT cart (unused since E5)) are functions loaded by build_machines.py; zone builders place them.
   Helpers: `profile_furniture.py` (shelf_unit/table_unit, omit= for desk niches), `build_demo.py`,
   `mural.py` (SVG mural generator), `sun.py` (solar position), `fetch_polyhaven.py`,
   `render_review.py` (3x3 review sheet), `render_finals.py` (all cameras with shot_order),
@@ -176,7 +178,7 @@ A later project: a Blender add-on that generates the user's black-profile shelvi
   y 21.95–25.31: one 3.36 m profile wall, 5 bays x 3 rows of birch cells (decks 0.12/0.80/1.48/2.16) + open spool top.
   7 Prusa MK3S+ (user decision), EACH IN ITS OWN CABIN: birch sides/back, clear acrylic door hinged on the left post
   (bar handle, magnet catch), LED strip + power strip inside; one door shown open. Open cells: 3x Creality CR-200B
-  (top row), Flashforge AD5M Pro (bottom row; exact Flashforge model doesn't matter), and the Bambu P2S WITH AN AMS 2 PRO
+  (top row), Flashforge Finder (bottom row, original open-frame model), and the Bambu P2S WITH AN AMS 2 PRO
   on top in bay 0, which has no 0.80 deck (one 1.32 m cell; the AMS needs >= 0.80 m clear). Prusa 03 stands in the
   bottom row's ex-dry cell (Magnús, 2026-11-25); 2 doored dry cells. Prusa object names are fixed in PRUSA_NO.
   Every cell has a lockable acrylic door (standard cabinet-lock detail) and every printer stands between two steel
@@ -291,16 +293,16 @@ A later project: a Blender add-on that generates the user's black-profile shelvi
   The two BEKANT carts are GONE: ONE in-house rolling cabinet `CutterCart` (`lab.cuttercart`) 813 x 610 x 0.90 (his
   pick of size option A and height) along felt panel 1 at x 22.20–23.01, y 28.57–29.18: 40x40 frame on 4 locking 75 mm
   castors, birch ply, acrylic pair + e-lock; inside the Cricut Maker 3 (bottom) and the HANDHELD 3D scanner kit
-  (Revopoint POP 3 stand-in, on the shelf). RULE: keep >= 0.7 m free in front of the cutter counter (the carts had
+  (Creality CR-Scan Lizard and folding tripod, on the shelf). RULE: keep >= 0.7 m free in front of the cutter counter (the carts had
   stood 5 cm from it). Access is along the glass aisle; from the felt-side corridor it is 0.5 m past the end chair.
   Ply nesting (mine): board 1 = cabinet back 733x702, sides 2x 530x702, cupboard side 470x695 | cabinet bottom +
   shelf 733x515, cupboard shelf 920x478; board 2 = worktop 813x610, cupboard back 920x695, side 470x695, leftover
   strip -> two 1220x400 bank box shelves.
 - **Craft & large-format corner** (`build_textile.py`, collection Textile) between the laser room's glazed ESE
   partition (y 26.94) and the nook: 2.6 m wall bench along the partition (sit facing it, 3 chairs) with the LOKLiK
-  Auto Heat Press (teal), Mug Press, overlocker, Brother embroidery + sewing, 2 EasyPress 3 on the shelf; 1.9x0.8 m
-  bench on the SSW glass (x 31.65–32.45, y 28.18–30.08) with the red industrial clam press (Secabo TC7-based),
-  Eazao Zero clay printer (stand-in, lab unsure; microwave + clay below) and
+  ImPress Auto 2-Smart, Mug Press, Brother Lock M343D, two Brother SE600 stations, 2 EasyPress 2 on the shelf; 1.9x0.8 m
+  bench on the SSW glass (x 31.65–32.45, y 28.18–30.08) with the red clamshell heat press,
+  Eazao Zero clay printer (microwave + clay below) and
   Creality CR-10 Max. Main circulation x 28.0–29.5 stays clear.
   E6 (branch, my design): lockable cupboard under the sewing bench's glass end (lx 0.04–0.70, clear of the three knee
   spaces) with both EasyPresses + a pull-out tray of mug blanks; steel angle cleats hold the LOKLiK; lockable cupboard
@@ -414,12 +416,7 @@ A later project: a Blender add-on that generates the user's black-profile shelvi
   (TV + on-call desk) and Cam_ToolLibrary (no shot_order yet: not in the finals set until Magnús picks).
   Branch 2026-11-26: FeltDetail, Craft, SewingDetail, Micro, Workshop, ShopBot reframed too (old framings in the script
   for undo; my framings), and LaserDetail (now from above the lid). Cam_Cutaway still shows the slab top (upper floors not modelled): unused.
-- Confirmed by the lab: Epilog is 80 W; scanner is a handheld one; presses = a LOKLiK + a classic red industrial
-  clam press (+ the Cricut ones); the Flashforge model doesn't matter. Still unknown (stand-ins in the model): clay
-  printer (Eazao Zero; lab unsure), handheld scanner model, red press model, LOKLiK model, Brother sewing/embroidery,
-  overlocker, EasyPress generation. Vinyl cutters are both Roland CAMM-1 GS-24 (confirmed). Research 2026-11-25
-  (layout/TRUTH.md 5): sewing = Brother SE600, overlocker = Brother Lock M343D (verified); scanner Creality CR-Scan
-  Lizard and EasyPress 2 likely; red press + LOKLiK unidentified.
+- Confirmed equipment: see MACHINES.md and layout/TRUTH.md §5 for the December machine identifications. Both vinyl cutters remain Roland CAMM-1 GS-24; the Epilog is 80 W. The EasyPress plate size, ImPress finish and SE600 outer casting dimensions are inferred.
 - Prusa count: real fleet 4 MK3S + 2 MK4 (Magnús 2026-11-25); the model keeps 7 MK3S+ by his choice.
 - Door widths: Magnús recalls the escape pair at ~1.40 m and the laser-room door wide enough for the Epilog; updated
   drawings are expected: re-check doors, stairwell and escape route against them.

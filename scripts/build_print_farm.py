@@ -3,7 +3,7 @@
 
   row 2 (deck 1.48)  Prusa | Prusa | CR-200B | CR-200B | CR-200B        (all cells doored and locked)
   row 1 (deck 0.80)  (P2S) | Prusa | Prusa   | Prusa   | Prusa
-  row 0 (deck 0.12)  Bambu P2S + AMS 2 Pro | Flashforge AD5M Pro | Prusa | filament dry cell x2
+  row 0 (deck 0.12)  Bambu P2S + AMS 2 Pro | Flashforge Finder | Prusa | filament dry cell x2
 Bay 0 has no 0.80 deck: the P2S with its top-mounted AMS 2 Pro needs >= 0.80 m clear (architects' schedule); the
 double cell gives 1.32 m. Prusa 03 moved from there into the first dry cell (Magnús, 2026-11-25).
   top   (deck 2.16)  spare spools, open
@@ -13,8 +13,8 @@ electronic locks where reasonable), and every printer stands between two steel a
 deck (PrintFarm_Anchors). Doors on the open cells, the cleats and the lock detail are my design.
 
 Every Prusa MK3S+ sits in its own cabin: birch sides/back/top, a clear acrylic front door hinged on the bay's left
-post (black hinges, bar handle, magnetic catch), a cool-white LED strip and a power strip inside. The self-enclosed
-printers (Creality CR-200B x3, Flashforge Adventurer 5M Pro, Bambu Lab P2S) and the dry cells have the same doors. Bay 0 starts at the mural-wall corner (y 21.95), bay 4 ends 0.5 m short of the laser-room door.
+post (black hinges, bar handle, magnetic catch), a cool-white LED strip and a power strip inside. The other
+printers (Creality CR-200B x3, Flashforge Finder, Bambu Lab P2S) and the dry cells have the same doors. Bay 0 starts at the mural-wall corner (y 21.95), bay 4 ends 0.5 m short of the laser-room door.
 Models: build_machines.py. Counts per MACHINES.md (7 Prusas, user decision 2026-10-08).
 """
 import math
@@ -44,7 +44,7 @@ H = 2.42
 LAYOUT = {                                                           # (bay, row) -> what
     (1, 1): "prusa", (2, 1): "prusa", (3, 1): "prusa", (4, 1): "prusa",
     (0, 2): "prusa", (1, 2): "prusa", (2, 2): "cr200b", (3, 2): "cr200b", (4, 2): "cr200b",
-    (0, 0): "bambu", (1, 0): "ad5m", (2, 0): "prusa", (3, 0): "dry", (4, 0): "dry",
+    (0, 0): "bambu", (1, 0): "finder", (2, 0): "prusa", (3, 0): "dry", (4, 0): "dry",
 }
 MERGED = {0: (0, 2)}                                                # bay -> (row a, row b): one cell from deck a to deck b
 # X-axis height per printer (prusa(zx=...)): nozzle on top of its job in build_jobs.py (branch 2026-11-26, mine);
@@ -62,7 +62,7 @@ def cell_span(b, r):
     """(z bottom, z top) of the cell at bay b, row r, honouring merged cells."""
     a, c = MERGED.get(b, (r, r + 1)) if b in MERGED and MERGED[b][0] <= r < MERGED[b][1] else (r, r + 1)
     return DECKS[a], DECKS[c] - 0.018 - 0.02
-DOORS = {"prusa", "dry", "cr200b", "ad5m", "bambu"}                  # every cell doored + locked (lock-down)
+DOORS = {"prusa", "dry", "cr200b", "finder", "bambu"}                  # every cell doored + locked (lock-down)
 OPEN = {(2, 1): 78.0, (4, 0): 35.0}                                  # doors left open (degrees)
 
 
@@ -218,8 +218,8 @@ def build():
         elif what == "cr200b":
             c += 1
             put(mach["creality_cr200b"](), f"Creality_CR200B_{c}", b, r, 0.411, 0.10)
-        elif what == "ad5m":
-            put(mach["flashforge_ad5m_pro"](), "Flashforge_AD5M_Pro", b, r, 0.380, 0.10)
+        elif what == "finder":
+            put(mach["flashforge_finder"](), "Flashforge_Finder", b, r, 0.420, 0.092)
         elif what == "bambu":
             put(mach["bambu"](ams=True), "Bambu_P2S", b, r, 0.392, 0.10)
         elif what == "dry":                                           # filament dry cell: spools on edge + desiccant
@@ -238,7 +238,7 @@ def build():
         mach["spool_part"](top, M["spools"][rng.randrange(len(M["spools"]))], top_u, 0.30, 0.10, axis="x", width=0.062)
     anchors.emit("PrintFarm_Anchors", col, loc, rot)
     top.emit("PrintFarm_Spools", col, lib["to_world"](loc, rot, (0.0, 0.0, 0.0)) + Vector((0, 0, DECKS[3])), rot)
-    print("print farm: %d Prusa cabins, %d CR-200B, AD5M Pro, P2S + AMS 2 Pro, %d dry cells"
+    print("print farm: %d Prusa cabins, %d CR-200B, Finder, P2S + AMS 2 Pro, %d dry cells"
           % (len(PRUSA_NO), c, sum(v == "dry" for v in LAYOUT.values())))
 
 

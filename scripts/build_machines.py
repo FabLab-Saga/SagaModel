@@ -18,6 +18,10 @@ Placement (model frame: +X = SSW, +Y = ESE). Laser models are defined here; the 
 """
 import math
 import re
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:  # The zone loaders execute both geometry files into one namespace.
+    from machine_shells import _floral, _legend, _pad, _skin
 
 import bmesh
 import bpy
@@ -620,33 +624,35 @@ def _cone(p, m, a, b, r0, r1, seg=20):
     bmesh.ops.create_cone(p.bm(m), cap_ends=True, segments=seg, radius1=r0, radius2=r1, depth=d.length, matrix=mtx)
 
 
-def _sew_body(p, x0, w, d, h, screen_w=0.08):
-    """Computerised sewing-machine body (Brother Innov-is style) in the local frame, front at y=0, starting at x0.
-    Returns the needle (x, y)."""
+def _sew_body(p, x0, w=0.375, d=0.200, h=0.30):
+    """Common SE600 casting, with the same needle-to-pillar span in both operating modes."""
     wh, gry, dk = M["white"], mat("Sew_Grey", "#B8BEC6", 0.4), M["dark"]
     X = lambda v: x0 + v
     _prism_xz(p, wh, _rounded_poly([(X(0), 0), (X(w), 0), (X(w), 0.075), (X(0), 0.075)], [0.01, 0.01, 0.02, 0.02]),
               0.0, d, bevel=0.006)                                                         # bed
     yf, yb = 0.035, d - 0.035
-    c = [(X(0.025), 0.115), (X(0.115), 0.115), (X(0.115), 0.205), (X(w - 0.125), 0.205), (X(w - 0.125), 0.07),
-         (X(w - 0.012), 0.07), (X(w - 0.012), h), (X(0.025), h - 0.004)]
-    _prism_xz(p, wh, _rounded_poly(c, [0.012, 0.008, 0.03, 0.03, 0, 0, 0.05, 0.035]), yf, yb, bevel=0.008)   # arm
-    p.box(gry, X(0.13), X(w - 0.14), yf - 0.002, yf, 0.215, h - 0.02, bevel=0.002)        # grey arm-front panel
-    p.box(dk, X(0.135), X(w - 0.15), yf - 0.0025, yf - 0.002, 0.25, 0.252)                # thread-path groove
-    p.box(dk, X(0.088), X(0.096), yf - 0.002, yf, 0.18, 0.272)                             # take-up lever slot
-    p.box(gry, X(0.084), X(0.100), yf - 0.012, yf - 0.002, 0.236, 0.246, bevel=0.002)     # take-up lever
-    for i, cc in enumerate(("#2E7D32", "#C62828", "#455A64", "#455A64")):                 # start/stop, reverse, needle, cut
-        bm_ = mat(f"Sew_Btn_{cc[1:]}", cc, 0.4)
-        p.box(bm_, X(0.032 + i * 0.02), X(0.047 + i * 0.02), yf - 0.004, yf, 0.255, 0.268, bevel=0.002)
-    p.box(dk, X(0.035), X(0.11), yf - 0.0025, yf - 0.002, 0.24, 0.244)                   # speed slider slot
-    p.box(gry, X(0.06), X(0.07), yf - 0.006, yf - 0.002, 0.236, 0.248, bevel=0.0015)
-    sx0 = w - 0.012 - 0.01 - screen_w                                                      # screen + keys on the pillar
-    p.box(dk, X(sx0), X(sx0 + screen_w), yf - 0.003, yf, 0.15, 0.20, bevel=0.002)
-    p.box(M["lcd"], X(sx0 + 0.004), X(sx0 + screen_w - 0.004), yf - 0.0035, yf - 0.003, 0.155, 0.195)
-    for k in range(3):
-        for r in range(2):
-            p.box(gry, X(sx0 + 0.006 + k * screen_w / 3), X(sx0 + 0.018 + k * screen_w / 3), yf - 0.003, yf,
-                  0.10 + r * 0.02, 0.112 + r * 0.02, bevel=0.0015)
+    c = [(X(.029),.118),(X(.097),.115),(X(.120),.152),(X(.140),.180),(X(.2326),.180),
+         (X(.2326),.070),(X(w-.012),.070),(X(w-.012),h),(X(.004),h-.004),(X(.008),.196)]
+    _prism_xz(p,wh,_rounded_poly(c,[.010,.009,.008,.020,.005,.006,.004,.026,.025,.018]),yf,yb,bevel=.007)
+    lavender=mat('SE600_Fascia','#BDB9B6',.40); ink=mat('Brother_Plum','#64475D',.48)
+    _legend(p,dk,'brother',(X(.047),yf-.0004,.236),.018)
+    p.box(dk,X(.084),X(.086),yf-.0008,yf,.127,.282)
+    for x,z,r,m in ((.101,.170,.006,mat('SE600_Start','#A8BB61',.4)),(.106,.204,.005,gry),(.145,.204,.005,gry),(.166,.204,.005,gry)):
+        p.cyl(m,(X(x),yf,z),(X(x),yf-.0017,z),r,20)
+    p.box(dk,X(.185),X(.221),yf-.0012,yf,.202,.206,bevel=.0004)
+    p.box(wh,X(.199),X(.207),yf-.002,yf-.001,.200,.208,bevel=.0004)
+    def panel(m,l,r,b,t,y,rad):
+        _prism_xz(p,m,_rounded_poly([(X(l),b),(X(r),b),(X(r),t),(X(l),t)],[rad]*4),y,y+.001)
+    panel(lavender,.247,.352,.059,.266,yf-.0025,.009)
+    panel(dk,.254,.345,.176,.229,yf-.004,.004)
+    panel(mat('SE600_Touch','#21384F',.16,coat=.4),.259,.340,.180,.226,yf-.005,.002)
+    _legend(p,dk,'SE600',(X(.302),yf-.003,.249),.008)
+    for k in range(4):
+        for z in (.133,.150):
+            xx=.258+k*.023;panel(wh,xx,xx+.016,z,z+.009,yf-.004,.004)
+            _legend(p,dk,('↶','•','<','>')[k],(X(xx+.008),yf-.0042,z+.0045),.005)
+    for dx,dz,r in ((.260,.084,.011),(.277,.071,.009),(.298,.077,.014),(.319,.071,.008),(.337,.085,.013)):
+        _floral(p,X(dx),yf-.003,dz,r,ink)
     hy, hz = d / 2, 0.21                                                                   # hand wheel (right side)
     p.cyl(wh, (X(w - 0.012), hy, hz), (X(w + 0.004), hy, hz), 0.046, seg=36)
     p.cyl(gry, (X(w + 0.004), hy, hz), (X(w + 0.016), hy, hz), 0.044, seg=36)
@@ -674,13 +680,13 @@ def _sew_body(p, x0, w, d, h, screen_w=0.08):
     return X(nx), ny
 
 
-def sewing(w=0.42, d=0.20, h=0.30):
-    """Brother computerised sewing machine (Innov-is style; branch 2026-11-26 remodel): moulded C-arm and bed with
+def sewing():
+    """Brother SE600 in sewing mode: moulded C-arm and bed with
     soft edges, grey arm panel, take-up lever, button row + speed slider, screen and keys on the pillar, hand wheel,
     needle bar, presser foot, needle plate with feed slots, smoked bobbin cover, horizontal spool on top. A quilting
     cotton piece is under the foot, half sewn (stitch line up to the needle)."""
     p = Part()
-    nx, ny = _sew_body(p, 0.0, w, d, h)
+    nx, ny = _sew_body(p, 0.0)
     fab = mat("Fabric_Gingham", "#C7D9E8", 0.9)
     p.box(fab, nx - 0.13, nx + 0.06, ny - 0.17, ny + 0.06, 0.0766, 0.0776)
     for k in range(6):                                                                      # gingham checks
@@ -695,12 +701,12 @@ def sewing(w=0.42, d=0.20, h=0.30):
     return p
 
 
-def embroidery(w=0.50, d=0.24, h=0.32):
+def embroidery(w=0.50, d=0.24):
     """Brother embroidery machine: the sewing body at the right with its embroidery unit clipped on the left; carriage
     arm holding a hoop under the needle; the hoop's fabric shows a Fab Lab hex badge part-embroidered (branch remodel)."""
     p = Part()
-    bw = 0.36
-    nx, ny = _sew_body(p, w - bw, bw, d - 0.03, h, screen_w=0.10)
+    bw = 0.375
+    nx, ny = _sew_body(p, w - bw)
     wh, gry, dk = M["white"], mat("Sew_Grey", "#B8BEC6", 0.4), M["dark"]
     _prism_xz(p, wh, _rounded_poly([(0, 0), (w - bw + 0.01, 0), (w - bw + 0.01, 0.07), (0, 0.07)], [0.01, 0, 0, 0.02]),
               0.10, d, bevel=0.006)                                                         # embroidery unit body
@@ -766,34 +772,40 @@ def overlock(w=0.335, d=0.282, h=0.296):
     wh, gry, dk, ch = M["white"], mat("Sew_Grey", "#B8BEC6", 0.4), M["dark"], M["chrome"]
     _prism_xz(p, wh, _rounded_poly([(0, 0), (w, 0), (w, 0.07), (0.0, 0.07)], [0.01, 0.01, 0.02, 0.02]), 0.02, d - 0.02,
               bevel=0.006)                                                                  # base
-    body = [(0.06, 0.07), (w - 0.01, 0.07), (w - 0.01, 0.22), (w - 0.06, 0.25), (0.10, 0.25), (0.06, 0.21)]
-    _prism_xz(p, wh, _rounded_poly(body, [0, 0, 0.03, 0.04, 0.03, 0.02]), 0.04, d - 0.08, bevel=0.008)
-    _prism_xz(p, gry, _rounded_poly([(0.13, 0.08), (w - 0.03, 0.08), (w - 0.03, 0.20), (0.13, 0.20)], [0.02] * 4),
-              0.036, 0.04, bevel=0.002)                                                     # front looper cover
-    p.box(dk, 0.13, w - 0.03, 0.0355, 0.036, 0.136, 0.138)                                  # cover seam
-    for i in range(4):                                                                      # tension dials in a recess
-        x = 0.13 + i * 0.038
-        p.box(dk, x - 0.016, x + 0.016, 0.07, 0.10, 0.247, 0.251)
-        c = "#7A1F3D"                                                                       # lab photo i-023: maroon
-        p.cyl(mat(f"Ovl_Dial_{c[1:]}", c, 0.45), (x, 0.085, 0.24), (x, 0.085, 0.262), 0.014, seg=20)
+    _pad(p,wh,.118,.319,.020,.205,.056,.164,.009)
+    body=[(.020,.146),(.307,.142),(.316,.157),(.316,.253),(.299,.278),(.055,.292),(.025,.273)]
+    _prism_xz(p,wh,_rounded_poly(body,[.012,.010,.009,.018,.017,.023,.018]),.040,.197,bevel=.009)
+    maroon=mat('M343D_Tension','#762A43',.39); ink=mat('Brother_Plum','#64475D',.48)
+    _legend(p,dk,'brother',(.075,.0395,.251),.018)
+    for i in range(4):
+        x=.133+i*.044; zz=.276-i*.0023
+        p.cyl(maroon,(x-.010,.052,zz-.006),(x+.010,.052,zz-.006),.023,40)
+        for k in range(12):
+            a=math.pi*.18 + k*.12
+            p.cyl(dk,(x+.005,.052-.0231*math.sin(a),zz-.006+.0231*math.cos(a)),(x+.009,.052-.0231*math.sin(a),zz-.006+.0231*math.cos(a)),.0005,6)
+        p.box(gry,x-.012,x-.0113,.039,.040,.149,.270)
+        _legend(p,dk,str(i+1),(x,.0394,.232),.006)
+    _legend(p,ink,'Lock',(.265,.0195,.128),.022);_legend(p,dk,'M343D',(.265,.0195,.116),.007)
+    for i in range(5):_floral(p,.148+i*.028,.0193,.123-i*.004,.006+i%2*.003,ink)
     p.cyl(ch, (0.08, 0.07, 0.21), (0.08, 0.07, 0.11), 0.003, seg=8)                         # needle bar
     p.cyl(ch, (0.08, 0.07, 0.11), (0.08, 0.07, 0.085), 0.0007, seg=6)
     p.box(ch, 0.06, 0.10, 0.04, 0.10, 0.072, 0.076, bevel=0.001)                            # presser foot
     p.box(ch, 0.02, 0.13, 0.03, 0.12, 0.07, 0.0715)                                         # work plate
     p.cyl(wh, (w - 0.01, d * 0.45, 0.17), (w + 0.006, d * 0.45, 0.17), 0.05, seg=36)       # hand wheel
     p.cyl(gry, (w + 0.006, d * 0.45, 0.17), (w + 0.016, d * 0.45, 0.17), 0.047, seg=36)
-    ty = d - 0.04                                                                           # thread stand
+    ty = d - 0.03                                                                           # thread stand
     p.box(gry, 0.04, w - 0.03, ty - 0.03, ty + 0.03, 0.07, 0.08, bevel=0.003)
     p.cyl(ch, (w / 2, ty, 0.08), (w / 2, ty, h * 1.75), 0.004, seg=10)                      # telescopic pole
     p.box(gry, 0.04, w - 0.04, ty - 0.008, ty + 0.008, h * 1.75, h * 1.75 + 0.012, bevel=0.003)   # guide bar
     for i in range(4):
         x = 0.07 + i * 0.065
         p.cyl(ch, (x, ty, 0.08), (x, ty, 0.20), 0.003, seg=8)                              # cone pins
-        _cone(p, M["spools"][i], (x, ty, 0.085), (x, ty, 0.195), 0.030, 0.012, seg=24)      # thread cones
+        _cone(p, wh, (x, ty, 0.085), (x, ty, 0.25), 0.028, 0.020, seg=32)
+        p.cyl(maroon,(x,ty,.248),(x,ty,.254),.015,24)
         p.cyl(ch, (x, ty - 0.004, h * 1.75 + 0.012), (x, ty - 0.004, h * 1.75 + 0.02), 0.004, seg=8)  # guide eyes
         th = mat(f"Ovl_Thread_{i}", "#EDEDED", 0.6)
-        p.cyl(M["spools"][i], (x, ty, 0.195), (x, ty - 0.004, h * 1.75 + 0.012), 0.0004, seg=4)     # thread up
-        p.cyl(M["spools"][i], (x, ty - 0.004, h * 1.75 + 0.012), (0.10 + i * 0.03, 0.10, 0.251), 0.0004, seg=4)
+        p.cyl(th, (x, ty, 0.254), (x, ty - 0.004, h * 1.75 + 0.012), 0.0004, seg=4)
+        p.cyl(th, (x, ty - 0.004, h * 1.75 + 0.012), (.133+i*.044,.053,.282-i*.0023), 0.0004, seg=4)
     p.box(mat("Fabric_Jersey", "#3F5E8C", 0.9), -0.10, 0.12, 0.05, 0.11, 0.0715, 0.0725)    # jersey strip through
     p.box(mat("Thread_White", "#F2F2F2", 0.6), -0.10, 0.08, 0.048, 0.056, 0.0725, 0.0735)   # overlocked edge
     for x in (0.03, w - 0.03):
@@ -930,26 +942,8 @@ def creality_cr200b(w=0.411, d=0.435, h=0.503):
     return p
 
 
-def flashforge_ad5m_pro(w=0.380, d=0.400, h=0.453):
-    """Flashforge Adventurer 5M Pro (380 x 400 x 453; checked against Flashforge photos): charcoal enclosure with
-    rounded vertical edges, top band with the 4.3" touchscreen and power knob (top right), thin silver line under the
-    band, full-width tinted glass door, white FLASHFORGE mark low on the door, smoked glass top."""
-    p = Part()
-    body = mat("FF_Charcoal", "#26282B", 0.42, coat=0.15)
-    tint = _acrylic("FF_DoorTint", "#202326", 0.05, 0.80)
-    zb = h - 0.080
-    p.box(body, 0.0, w, 0.0, d, 0.008, h, bevel=0.022)
-    p.box(tint, 0.022, w - 0.022, -0.002, 0.0, 0.030, zb - 0.006, bevel=0.002)       # door glass
-    p.box(M["chrome"], 0.015, w - 0.015, -0.0015, 0.0, zb - 0.004, zb - 0.002)       # silver line
-    p.box(M["lcd"], w - 0.165, w - 0.075, -0.0025, -0.0005, zb + 0.012, zb + 0.066)  # touchscreen
-    p.cyl(M["black"], (w - 0.040, -0.004, zb + 0.050), (w - 0.040, 0.0, zb + 0.050), 0.011, seg=20)   # knob
-    p.box(M["white"], w * 0.30, w * 0.70, -0.0025, -0.0015, 0.050, 0.060)            # FLASHFORGE mark
-    p.box(M["pei"], 0.06, w - 0.06, 0.06, d - 0.08, 0.10, 0.106)                     # build plate behind glass
-    p.box(M["smoke"], 0.03, w - 0.03, 0.03, d - 0.03, h, h + 0.003)                  # smoked top glass
-    for x in (0.04, w - 0.04):
-        for y in (0.04, d - 0.04):
-            p.cyl(M["rubber"], (x, y, 0.0), (x, y, 0.008), 0.014, seg=12)
-    return p
+# Detailed shells use the same Part and material palette as the other zone builders.
+exec(open(bpy.path.abspath("//scripts/machine_shells.py")).read())
 
 
 def creality_cr10_max(w=0.65, d=0.785, h=0.735):
@@ -1001,119 +995,6 @@ def creality_cr10_max(w=0.65, d=0.785, h=0.735):
     return p
 
 
-def eazao_zero(w=0.35, d=0.30, h=0.50):
-    """Eazao Zero clay printer (350 x 300 x 500 frame; checked against Eazao photos): white base with the screen
-    front right, white tower on the right carrying the white X arm, square white bed, extruder = stepper on a clear
-    auger barrel with a dark-green nozzle, aluminium push-rod clay cartridge with its stepper on the left, clear
-    feed tube arching from the cartridge up to the extruder, a twisted clay vase on the bed."""
-    p = Part()
-    wh = M["white"]
-    clay = mat("Clay_Raw", "#D8CBB6", 0.92)
-    tube = _acrylic("Feed_Tube", "#E8EEF0", 0.05, 0.35)
-    for x in (0.08, w - 0.03):
-        for y in (0.03, d - 0.03):
-            p.cyl(M["rubber"], (x, y, 0.0), (x, y, 0.010), 0.012, seg=12)
-    p.box(wh, 0.05, w, 0.0, d, 0.010, 0.125, bevel=0.010)                           # base
-    p.box(mat("Eazao_Screen", "#141A1E", 0.15, emit=0.3), w - 0.115, w - 0.035, -0.0015, 0.0, 0.035, 0.095)
-    p.box(wh, w - 0.085, w, 0.06, d, 0.125, h, bevel=0.008)                         # tower
-    p.box(M["dark"], w - 0.086, w - 0.084, 0.10, d - 0.03, 0.20, h - 0.05)          # Z slot (tower face)
-    p.box(M["black"], w - 0.082, w - 0.080, 0.08, 0.16, h - 0.10, h - 0.085)        # "eazao" mark
-    p.box(M["dark"], 0.10, 0.27, 0.06, 0.24, 0.125, 0.135)                          # Y carriage
-    p.box(wh, 0.085, 0.285, 0.050, 0.250, 0.135, 0.150, bevel=0.004)                # bed
-    za = 0.335                                                                        # X arm
-    p.box(wh, 0.12, w - 0.085, 0.10, 0.16, za, za + 0.045, bevel=0.006)
-    ex, ey = 0.185, 0.105
-    p.box(wh, ex - 0.03, ex + 0.03, ey - 0.035, ey + 0.035, za - 0.010, za + 0.050, bevel=0.004)   # carriage
-    p.cyl(tube, (ex, ey - 0.045, za - 0.06), (ex, ey - 0.045, za + 0.07), 0.016, seg=20)           # auger barrel
-    p.cyl(M["gold"], (ex, ey - 0.045, za - 0.05), (ex, ey - 0.045, za + 0.06), 0.006, seg=12)      # auger
-    p.box(M["black"], ex - 0.021, ex + 0.021, ey - 0.066, ey - 0.024, za + 0.07, za + 0.112, bevel=0.003)  # stepper
-    p.cyl(mat("Eazao_Nozzle", "#2F5B3B", 0.45), (ex, ey - 0.045, za - 0.06), (ex, ey - 0.045, za - 0.095), 0.006, seg=12)
-    p.cyl(M["dark"], (ex + 0.02, ey - 0.045, za + 0.03), (ex + 0.03, ey - 0.045, za + 0.03), 0.006, seg=10)  # blue fitting
-    # clay cartridge (push rod) on the left, rising to the rear motor
-    a, b = Vector((-0.17, 0.035, 0.06)), Vector((0.03, 0.12, 0.10))
-    p.cyl(M["alusatin"] if "alusatin" in M else M["chrome"], a, b, 0.032, seg=24)
-    p.box(M["black"], 0.02, 0.07, 0.09, 0.15, 0.070, 0.135, bevel=0.003)             # cartridge stepper/gearbox
-    p.box(M["grey"], -0.20, -0.165, 0.015, 0.055, 0.0, 0.10, bevel=0.003)           # front bracket on the bench
-    p.cyl(mat("Fitting_Blue", "#2C6FD1", 0.4), a - Vector((0.012, 0, 0)), a + Vector((0.004, 0, 0)), 0.014, seg=14)
-    _tube(p, tube, [a - Vector((0.02, 0.0, 0.0)), Vector((-0.10, 0.02, 0.32)), Vector((0.03, 0.04, 0.44)),
-                    Vector((ex + 0.03, ey - 0.045, za + 0.03))], 0.006)
-    # twisted clay vase (stacked rotated squares)
-    vx, vy, z = 0.185, 0.150, 0.150
-    for k in range(18):
-        s = 0.045 + 0.018 * math.sin(k / 17 * math.pi)
-        _obox(p, clay, Vector((vx, vy, z + 0.0035)), (s, s, 0.0072), Matrix.Rotation(k * 0.09, 3, "Z"))
-        z += 0.0072
-    return p
-
-
-def revopoint_pop3_kit():
-    """Handheld 3D scanner kit (the lab's is "just a handheld scanner"; Revopoint POP 3 as the stand-in, 153 x 45 x 29
-    head; checked against Revopoint/retailer photos): dark-grey aluminium head with a black glass face (two IR
-    cameras, projector, RGB camera, LEDs) on a black mini tripod/handle, a small black turntable with a blue printed
-    figure, and the grey zip carry case lying open-lid beside it."""
-    p = Part()
-    alu = mat("Scanner_Alu", "#55595E", 0.30, metal=0.7)
-    glass = mat("Scanner_Glass", "#0B0C0E", 0.08, coat=0.8)
-    blk = mat("Scanner_Black", "#16171A", 0.45)
-    felt = mat("Case_Grey", "#6B6E72", 0.9)
-    # tripod: three splayed legs, column, ball head
-    c = Vector((0.12, 0.10, 0.0))
-    for k in range(3):
-        a_ = math.radians(90 + k * 120)
-        foot = c + Vector((math.cos(a_) * 0.075, math.sin(a_) * 0.075, 0.004))
-        p.cyl(blk, foot, c + Vector((0, 0, 0.075)), 0.008, seg=10)
-    p.cyl(blk, c + Vector((0, 0, 0.06)), c + Vector((0, 0, 0.145)), 0.014, seg=16)
-    bmesh.ops.create_uvsphere(p.bm(blk), u_segments=14, v_segments=8, radius=0.012,
-                              matrix=Matrix.Translation(c + Vector((0, 0, 0.152))))
-    hc = c + Vector((0, 0, 0.162 + 0.0225))                                         # head centre, face toward -y
-    tilt = Matrix.Rotation(-0.25, 3, "X")
-    _obox(p, alu, hc, (0.153, 0.029, 0.045), tilt)
-    face = hc + tilt @ Vector((0, -0.0148, 0))
-    _obox(p, glass, face, (0.143, 0.002, 0.036), tilt)
-    for dx, r, m_ in ((-0.055, 0.0065, M["smoke"]), (-0.035, 0.003, M["lcd"]), (0.0, 0.0055, M["smoke"]),
-                      (0.035, 0.003, M["lcd"]), (0.055, 0.0065, M["smoke"])):
-        q = face + tilt @ Vector((dx, -0.0012, 0))
-        p.cyl(m_, q, q + tilt @ Vector((0, -0.0008, 0)), r, seg=16)
-    # turntable + figure
-    t = Vector((0.31, 0.10, 0.0))
-    p.cyl(blk, t, t + Vector((0, 0, 0.030)), 0.075, seg=36)
-    p.cyl(M["dark"], t + Vector((0, 0, 0.030)), t + Vector((0, 0, 0.036)), 0.070, seg=36)
-    fig = M["spools"][2]
-    for z0, z1, r in ((0.036, 0.075, 0.016), (0.075, 0.115, 0.022), (0.115, 0.13, 0.010)):
-        p.cyl(fig, t + Vector((0, 0, z0)), t + Vector((0, 0, z1)), r, seg=16)
-    bmesh.ops.create_uvsphere(p.bm(fig), u_segments=14, v_segments=8, radius=0.017, matrix=Matrix.Translation(t + Vector((0, 0, 0.145))))
-    # carry case, closed, at the back
-    p.box(felt, 0.02, 0.36, 0.22, 0.40, 0.0, 0.085, bevel=0.02)
-    p.box(M["black"], 0.15, 0.23, 0.215, 0.225, 0.07, 0.08, bevel=0.003)           # handle
-    return p
-
-
-def loklik_auto_press(w=0.50, d=0.40, h=0.30, color="#47C3C9"):
-    """LOKLiK Auto Heat Press 15 x 15" (500 x 400 x 300, 38 x 38 cm plate; checked against LOKLiK product photos):
-    gloss teal base tray with the black pull-out drawer + handle, black lower platen, wide gloss-teal upper hood with a
-    black skirt, raised teal control box on top (ribbed top, black display, white buttons), LOKLiK mark on the base."""
-    p = Part()
-    teal = mat("Loklik_Teal", color, 0.18, coat=0.6)
-    blk = mat("Loklik_Black", "#18191B", 0.4)
-    p.box(teal, 0.0, w, 0.0, d, 0.0, 0.055, bevel=0.018)                            # base tray
-    p.box(blk, 0.13, w - 0.13, -0.004, d - 0.06, 0.04, 0.115, bevel=0.006)          # drawer body
-    p.box(blk, 0.18, w - 0.18, -0.020, -0.004, 0.065, 0.085, bevel=0.005)           # drawer handle
-    p.box(blk, 0.02, w - 0.02, 0.0, d - 0.03, 0.115, 0.140, bevel=0.008)            # lower platen
-    p.box(blk, 0.015, w - 0.015, -0.005, d - 0.02, 0.150, 0.165, bevel=0.006)       # hood skirt
-    p.box(teal, 0.010, w - 0.010, -0.010, d - 0.015, 0.165, 0.215, bevel=0.02)      # upper hood
-    p.box(blk, w * 0.32, w * 0.68, 0.10, d - 0.06, 0.215, 0.225)                     # neck
-    p.box(teal, w * 0.29, w * 0.71, 0.08, d - 0.04, 0.225, h, bevel=0.012)          # control box
-    for k in range(12):                                                               # ribbed top
-        y = 0.10 + k * (d - 0.16) / 11
-        p.box(teal, w * 0.30, w * 0.70, y, y + 0.006, h, h + 0.002)
-    p.box(mat("Loklik_LCD", "#0B0B0C", 0.15, emit=0.0), w * 0.43, w * 0.57, 0.0785, 0.08, 0.255, 0.280)
-    p.box(M["lcd"], w * 0.445, w * 0.555, 0.0780, 0.0785, 0.260, 0.275)
-    for dx in (-0.075, -0.055, 0.055, 0.075):                                          # white buttons
-        p.cyl(M["white"], (w / 2 + dx, 0.0785, 0.265), (w / 2 + dx, 0.074, 0.265), 0.008, seg=14)
-    p.box(M["grey"], w * 0.42, w * 0.58, -0.0005, 0.0, 0.018, 0.030)                  # LOKLiK mark
-    return p
-
-
 def secabo_tc7(w=0.43, d=0.57, open_deg=24):
     """Classic red industrial clamshell heat press (the lab's exact model unknown; modelled on the Secabo TC7 40 x 50,
     43 x 57 x 75 closed; checked against Secabo photos), shown open:
@@ -1147,35 +1028,21 @@ def secabo_tc7(w=0.43, d=0.57, open_deg=24):
             _obox(p, M["black"], hp((x, y, 0.168)), (0.002, 0.006, 0.034), R)
     _obox(p, mat("Safety_Yellow", "#F2C200", 0.4), hp((w - 0.05, -0.006, 0.170)), (0.03, 0.002, 0.026), R)
     _obox(p, blk, hp((w / 2, 0.47, 0.215)), (0.10, 0.08, 0.06), R)                 # hood mount block
-    for x in (w / 2 - 0.06, w / 2 + 0.06):                                          # lever arms + handle
-        p.cyl(blk, (x, 0.50, 0.30), (x, 0.40, 0.80), 0.012, seg=10)
-    p.cyl(blk, (w / 2 - 0.06, 0.40, 0.80), (w / 2 + 0.06, 0.40, 0.80), 0.012, seg=10)
-    p.cyl(mat("Foam_Grip", "#202020", 0.9), (w / 2 - 0.09, 0.39, 0.83), (w / 2 + 0.09, 0.39, 0.83), 0.022, seg=16)
-    p.cyl(blk, (w / 2 - 0.06, 0.40, 0.80), (w / 2 - 0.06, 0.39, 0.83), 0.010, seg=8)
-    p.cyl(blk, (w / 2 + 0.06, 0.40, 0.80), (w / 2 + 0.06, 0.39, 0.83), 0.010, seg=8)
+    # Paired flat cheek levers, pins and two short links: the raised heater is supported by the linkage.
+    nose=hp((w/2,.355,.194)); heel=hp((w/2,.469,.209))
+    for x in (w/2-.060,w/2+.060):
+        prof=_rounded_poly([(.516,.313),(.460,.345),(.289,.539),(.134,.661),(.131,.682),(.150,.694),(.321,.569),(.506,.377),(.533,.340)],[.011]*9)
+        _skin(p,blk,[[(xx,y,z) for y,z in prof] for xx in (x-.007,x+.007)])
+        for y,z,ty,tz in ((nose.y,nose.z,.387,.450),(heel.y,heel.z,.509,.330)):
+            p.cyl(blk,(x,y,z),(x,ty,tz),.013,18);p.cyl(M['galv'],(x-.012,y,z),(x+.012,y,z),.008,20)
+        p.cyl(M['galv'],(x-.012,.511,.337),(x+.012,.511,.337),.009,20)
+    p.cyl(blk,(w/2-.068,.146,.678),(w/2+.068,.146,.678),.012,24)
+    p.cyl(mat('Foam_Grip','#202020',.9),(w/2-.053,.146,.678),(w/2+.053,.146,.678),.019,32)
     p.box(red, w - 0.17, w - 0.01, 0.50, 0.56, 0.36, 0.53, bevel=0.006)            # controller
     p.box(mat("Secabo_LCD", "#0E1A24", 0.15, emit=0.6), w - 0.155, w - 0.025, 0.4985, 0.50, 0.44, 0.515)
     for i in range(4):
         p.box(M["dark"], w - 0.155 + i * 0.035, w - 0.13 + i * 0.035, 0.4985, 0.50, 0.385, 0.40)
-    _tube(p, M["black"], [(w - 0.03, 0.56, 0.40), (w + 0.02, 0.60, 0.30), (w - 0.02, 0.56, 0.20)], 0.006)
-    return p
-
-
-def cricut_easypress3(w=0.305, d=0.254, on_base=True):
-    """Cricut EasyPress 3, 12 x 10" (checked against Cricut photos): pale blue-grey shell with the integrated arch
-    handle, small display on top, black heat-plate skirt; resting on its grey safety base."""
-    p = Part()
-    blue = mat("Cricut_PaleBlue", "#B9C9D8", 0.35, coat=0.2)
-    z0 = 0.0
-    if on_base:
-        p.box(mat("Cricut_SafetyBase", "#8E979F", 0.5), -0.02, w + 0.02, -0.02, d + 0.02, 0.0, 0.014, bevel=0.006)
-        z0 = 0.014
-    p.box(M["black"], -0.004, w + 0.004, -0.004, d + 0.004, z0, z0 + 0.016, bevel=0.006)   # plate skirt
-    p.box(blue, 0.0, w, 0.0, d, z0 + 0.016, z0 + 0.055, bevel=0.020)                       # shell
-    p.box(blue, 0.055, w - 0.055, 0.045, d - 0.045, z0 + 0.055, z0 + 0.105, bevel=0.022)   # arch handle
-    p.box(M["dark"], 0.075, w - 0.075, -0.001, d * 0.62, z0 + 0.058, z0 + 0.082)            # finger opening
-    p.box(M["black"], w * 0.38, w * 0.62, d - 0.06, d - 0.03, z0 + 0.0551, z0 + 0.0557)     # display
-    p.box(M["lcd"], w * 0.42, w * 0.58, d - 0.055, d - 0.035, z0 + 0.0557, z0 + 0.0560)
+    _tube(p, M["black"], [(w - 0.03, 0.56, 0.40), (w + 0.02, 0.60, 0.30), (w - 0.02, 0.56, 0.20), (w/2+.064,0.55,0.19)], 0.006)
     return p
 
 

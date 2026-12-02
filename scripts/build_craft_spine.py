@@ -187,7 +187,7 @@ def build():
             put(mach["mayku"](), "Mayku_FormBox", col, loc, rot, (1.66, 0.36), H, 0.274, 0.466)
         else:
             put(mach["sewing"](), "Brother_Sewing", col, loc, rot, (0.40, 0.30), H, 0.42, 0.20)
-            put(mach["sewing"](0.50, 0.24, 0.32), "Brother_Embroidery", col, loc, rot, (1.05, 0.30), H, 0.50, 0.24)
+            put(mach["embroidery"](), "Brother_Embroidery", col, loc, rot, (1.05, 0.30), H, 0.50, 0.24)
             put(mach["overlock"](), "Overlock", col, loc, rot, (1.66, 0.32), H, 0.33, 0.28)
             for i, lx in enumerate((0.40, 1.05)):
                 c = lib["to_world"](loc, rot, (lx, -0.35, 0))

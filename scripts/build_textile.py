@@ -1,7 +1,7 @@
 """Craft & large-format corner by the SSW glass, between the laser room's glazed ESE partition (y 26.94) and the
 lounge nook; the main circulation x 28.0-29.5 stays clear. Re-runnable ("Textile" collection).
-- Sewing/heat-transfer wall bench 2.6 x 0.75 m against the partition (sit facing it, 3 profile chairs): LOKLiK Auto
-  Heat Press, Cricut Mug Press, overlocker, Brother embroidery + sewing machine; 2 Cricut EasyPress 3 on the shelf.
+- Sewing/heat-transfer wall bench 2.6 x 0.75 m against the partition (sit facing it, 3 profile chairs): LOKLiK ImPress
+  Auto 2-Smart, Cricut Mug Press, overlocker, Brother embroidery + sewing machine; 2 Cricut EasyPress 2 on the shelf.
 - Large-format/clay bench 1.9 x 0.8 m on the SSW glass (x 31.65-32.45, y 28.18-30.08): red industrial clam press,
   Eazao Zero clay printer (microwave + clay buckets on the shelf), Creality CR-10 Max.
 - One lockable rolling cabinet 813 x 610 x 0.90 (E5, replaced the two BEKANT carts) against felt panel 1 by the cutter
@@ -82,11 +82,11 @@ def build():
     part, _ = lib["table_unit"](BL, BD, BH, [0.0, BL / 2 - 0.02, BL - 0.04], lower=(0.16,))
     loc, rot = lib["placement"](32.35 - BL / 2, 26.96 + BD / 2, BL, BD, "+y")    # local x=0 at the glass end
     part.emit("SewingBench", col, loc, rot)
-    put(mach["loklik_auto_press"](), "LOKLiK_AutoPress", loc, rot, 0.29, 0.30, BH, 0.50, 0.40)
+    put(mach["loklik_impress_auto_2_smart"](), "LOKLiK_ImPress_Auto_2_Smart", loc, rot, 0.29, 0.30, BH, 0.445, 0.540)
     put(mach["cricut_mug_press"](), "Cricut_MugPress", loc, rot, 0.70, 0.22, BH, 0.275, 0.157)
     put(mach["overlock"](), "Overlock", loc, rot, 1.14, 0.30, BH, 0.335, 0.282)
-    put(mach["cricut_easypress3"](), "Cricut_EasyPress3_1", loc, rot, 0.20, 0.36, 0.16, 0.305, 0.254)   # in the cupboard
-    put(mach["cricut_easypress3"](), "Cricut_EasyPress3_2", loc, rot, 0.52, 0.36, 0.16, 0.305, 0.254)
+    put(mach["cricut_easypress2"](), "Cricut_EasyPress2_1", loc, rot, 0.20, 0.36, 0.16, 0.278, 0.278)   # in the cupboard
+    put(mach["cricut_easypress2"](), "Cricut_EasyPress2_2", loc, rot, 0.52, 0.36, 0.16, 0.278, 0.278)
     # E6 (2026-11-26, my design on Magnús's go-ahead to iterate): lockable cupboard under the glass end of the sewing
     # bench (lx 0.04-0.70, clear of the three knee spaces): both EasyPresses on the floor, a pull-out tray above for
     # the mug-press blanks; acrylic pair + one e-lock. LOKLiK held between steel angle cleats on the top.
@@ -105,14 +105,14 @@ def build():
     for o in [dob, *dob.children_recursive]:
         o["layout_skip"] = True
     cl = Part()                                                                         # LOKLiK anchor cleats
-    for ax in (0.04, 0.54):
+    for ax in (0.29 - 0.445/2 - 0.003, 0.29 + 0.445/2 + 0.003):
         for ay in (0.13, 0.43):
             x0, x1 = (ax - 0.04, ax) if ax < 0.3 else (ax, ax + 0.04)
             cl.box(MAT["zinc"], x0, x1, ay, ay + 0.04, BH, BH + 0.003)
             cl.box(MAT["zinc"], (x1 - 0.003) if ax < 0.3 else x0, x1 if ax < 0.3 else x0 + 0.003, ay, ay + 0.04, BH, BH + 0.035)
     cl.emit("LOKLiK_Anchors", col, loc, rot)
-    put(mach["embroidery"](0.50, 0.24, 0.32), "Brother_Embroidery", loc, rot, 1.62, 0.26, BH, 0.50, 0.24)
-    put(mach["sewing"](), "Brother_Sewing", loc, rot, 2.30, 0.26, BH, 0.42, 0.20)
+    put(mach["embroidery"](), "Brother_Embroidery", loc, rot, 1.62, 0.26, BH, 0.50, 0.24)
+    put(mach["sewing"](), "Brother_Sewing", loc, rot, 2.30, 0.26, BH, 0.375, 0.20)
     props = Part()
     fab = [bpy.data.materials["Sofa_LightGrey"], mat("Fabric_Navy", "#2B3550", 0.9),
            mat("Fabric_Mustard", "#C99A2E", 0.9), mat("Fabric_Rust", "#9B4A2C", 0.9)]
@@ -207,7 +207,7 @@ def build():
     kc.emit("CutterCart", col, kloc, krot)
     blue = mat("Cricut3_Blue", "#C7D5E2", 0.35, coat=0.2)
     put(mach["cricut"](0.538, 0.178, 0.151, body=blue), "Cricut_Maker_3", kloc, krot, 0.32, 0.32, KZ0 + 0.058, 0.538, 0.178)
-    put(mach["revopoint_pop3_kit"](), "Handheld_3DScanner", kloc, krot, 0.30, 0.32, ZS + 0.018, 0.40, 0.40)
+    put(mach["creality_cr_scan_lizard"](), "Creality_CR_Scan_Lizard", kloc, krot, 0.30, 0.32, ZS + 0.016, 0.180, 0.172)
     zb = KZ0 + 0.058
     for k in range(4):                                                                 # Cricut mats standing at the side
         kin.box(MAT["bins"][(1, 2, 4, 3)[k]], 0.64 + k * 0.006, 0.643 + k * 0.006, 0.12, 0.45, zb, zb + 0.33)
