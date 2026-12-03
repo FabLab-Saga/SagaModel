@@ -97,7 +97,8 @@ A later project: a Blender add-on that generates the user's black-profile shelvi
   `render_cams.py` (fast GPU review renders), `peek.py` (ad-hoc viewpoint still),
   `bmcp.py` (MCP-socket fallback), `import_glb.py`, `viewport.py` (aim the user's viewport), `profile_bom.py`
   (T-slot profile totals + cut list, 20x20 / 40x40 / per collection; 2026-10-08: 693 m 20x20 incl. 171 m in 35
-  chairs, 673 m 40x40; the lab has ~2.5 km 20x20 and ~1 km 40x40 in stock).
+  chairs, 673 m 40x40; the lab has ~2.5 km 20x20 and ~600 m 40x40 in stock
+  (Magnús, corrected 2026-12-03; was ~1 km 40x40)).
 - `assets/` — CC0 textures/models/HDRI (HDRI .exr is git-ignored: `./setup.sh` re-fetches `buikslotermeerplein`
   4k exr from Poly Haven into `assets/polyhaven/hdri/`; it is the ONLY external file not in git), mural, signs.
 - `.github/workflows/web-preview.yml` — PUBLIC web preview, release-only (2026-11-25): pushes to main never deploy.
