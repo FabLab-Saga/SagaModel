@@ -533,11 +533,16 @@ def srm20_wiki(milling=False):
     shell = _w["srgb_mat"](bpy, "SRM_side_white", "#EDEDEA", 0.35)
     grip = _w["srgb_mat"](bpy, "SRM_side_grip", "#C9CBCC", 0.4)
     rx = _w["re"].compile
-    f = _w["gl_material_factory"](bpy, "SRM", glass_alpha={"smoke": 0.30},
+    f = _w["gl_material_factory"](bpy, "SRM", glass_alpha={"smoke": 0.29},
                                   part_overrides=[(rx(r"Plate$|Liner$"), shell), (rx(r"WindowBead$|Grip$"), grip)])
     off = {"table": (0, -45, 0), "stock": (0, -45, 0), "xcar": (60, 0, 0), "head": (60, 0, 3.3)} if milling else None
     p, _ = _w["wiki_tri_part"](Part, HERE + "../assets/wiki/srm20.json", f, offsets=off,
                                skip=rx(r"^(cover\.name|body\.(left|right)Name)$"))
+    mach['srm_air'](p,milling)
+    cover=mach['_window_mix'](bpy.data.materials['SRM_smoke'], .29)
+    shader=next(n for n in cover.node_tree.nodes if n.type=='BSDF_PRINCIPLED')
+    shader.inputs['Roughness'].default_value=.105
+    shader.inputs['Coat Weight'].default_value=.6
     return p
 
 

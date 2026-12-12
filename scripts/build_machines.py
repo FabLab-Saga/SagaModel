@@ -944,6 +944,7 @@ def creality_cr200b(w=0.411, d=0.435, h=0.503):
 
 # Detailed shells use the same Part and material palette as the other zone builders.
 exec(open(bpy.path.abspath("//scripts/machine_shells.py")).read())
+exec(open(bpy.path.abspath("//scripts/wiki_details.py")).read())
 
 
 def creality_cr10_max(w=0.65, d=0.785, h=0.735):
@@ -1310,11 +1311,13 @@ def build():
             bs.inputs["Emission Strength"].default_value = 0.6 if name == "led" else 0.0
         m_.diffuse_color = (*c, 1)
         return m_
-    skip = re.compile(r"^(pc\.|pendant|tray|collector|stock|screw|clamp|cable\.(pendant|usb)|zplate$|zplate\.post$)")
-    # hose.floor ends at the wiki collector's inlet (room 20.81, 17.06, 1.20): move it to the ACword inlet
-    # (21.50, 16.72, 1.12). Local frame = room rotated -90 deg: local (dx, dy) = (room dy, -room dx).
-    sbp, nparts, _d = _w["wiki_part"](Part, _HERE + "../assets/wiki/shopbot_prsalpha_120_60.json", sb_mat, skip=skip,
-                                       retarget={"hose.floor": (0.27 - 0.609, -0.69, -0.08)})
+    skip = re.compile(r"^(hose\.floor$|pc\.|pendant|tray|collector|stock|screw|clamp|cable\.(pendant|usb)|zplate$|zplate\.post$)")
+    # Keep the installed collector inlet and change only the final bend. A global
+    # retarget would swing the hose out of its run and re-centre the whole table.
+    sbp, nparts, _d = _w["wiki_part"](Part, _HERE + "../assets/wiki/shopbot_prsalpha_120_60.json", sb_mat, skip=skip)
+    floor = next(e for e in _d['meshes'] if e['name']=='hose.floor')
+    _w['_tube'](sbp, sb_done['SB_hose'], collector_bend(floor))
+    cnc_hose(sbp, _d, sb_done["SB_hose"])
     sbp.emit("ShopBot_PRSalpha_120_60", col, Vector((sb_x0, sb_y0, 0.0)), math.pi / 2)
     place(dust_collector(), "ACword_FT100", col, 21.50, 16.45, 0.0, 0.84, 0.50, "+y")
     print("ShopBot from the wiki:", nparts, "parts")

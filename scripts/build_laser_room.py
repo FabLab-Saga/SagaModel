@@ -2,7 +2,7 @@
 
 Machines from the equipment list, models in build_machines.py:
   Epilog Fusion Edge 24 (1055x834x967 incl. stand, white + navy band), 2x Glowforge Pro HD (965x527x211), Glowforge Aura (556x521x127),
-  xTool F1 Ultra (273x373x492 upright galvo tower, green shield).
+  xTool F1 Ultra (253x373x493 upright galvo tower, green shield).
 Layout (user brief 2026-10-08: material storage + work surfaces, lots of room):
   - SSW glass: one 4.86 m profile laser bench (y 20.24-25.10, 0.70 deep, 0.78 high) carrying the Glowforges and
     the xTool, with 1.3 m of free staging surface at the ESE end; flat-file sheet drawers underneath.
@@ -126,7 +126,7 @@ def xtool_wiki():
     table, bodywork from the Quick Start Guide drawings; branch 2026-11-26) in its home pose: shield down, module at
     145, the wiki's anodised tag with its engraving on the plate. Left out: beam/pointer/flame parts, the lens cap (home
     = taken off, on the bench in front), the cutting-setup tray + coupon, the exhaust hose (our manifold flex takes the
-    outlet) and the controller cable; the controller moves to the machine's left (the Aura stands on its right)."""
+    outlet) and the original controller cable; the controller moves to the machine's left (the Aura stands on its right)."""
     _w = {}
     exec(open(bpy.path.abspath("//scripts/wiki_machine.py")).read(), _w)
     # colours from the lab photo (i-014): graphite body, deep green see-through shield (wiki: silver, light green)
@@ -136,7 +136,11 @@ def xtool_wiki():
                                   srgb=False)                        # Magnús approved this look 2026-11-26
     p, _ = _w["wiki_tri_part"](Part, bpy.path.abspath("//assets/wiki/xtool.json"), f,
                                skip=_w["re"].compile(r"^(beam\.|lens\.protector|slats\.|stock\.wood|exhaust\.hose|controller\.cable)"),
-                               part_offsets=[(_w["re"].compile(r"^controller\."), (-538, 0, 0))])
+                               # Seat the back of the pull against the shield, leaving the outer lip in place.
+                               part_offsets=[(_w["re"].compile(r"^controller\."), (-538, 0, 0)),
+                                             (_w["re"].compile(r"^enclosure\.handle$"), (0, 0.1, 0))])
+    mach['xtool_lead'](p)
+    mach['_window_mix'](bpy.data.materials['XT_green'], .42)
     return p
 
 
@@ -209,7 +213,10 @@ def machines(col):
     HX, HY = SX + 200, SY + 150                                         # head over the sheet centre
     ep, _ = _w["wiki_tri_part"](Part, bpy.path.abspath("//assets/wiki/epilog_fusion_edge_24.json"), ep_mat,
                                 offsets={"bridge": (0, HY + 48, 0), "head": (HX, HY + 48, 0), "table": (0, 0, TZ),
-                                         "stock": (SX, SY, TZ)})
+                                         "stock": (SX, SY, TZ)},
+                                skip=_w['re'].compile(r'^pedestal\.(front$|recess)'))
+    mach['epilog_stand'](ep,ep_done['EP_body'],ep_done['EP_charcoal'],ep_done['EP_grid'])
+    mach['_window_mix'](ep_done['EP_glass'], .32)
     eloc = Vector((ex, ey, 0.0)) + Matrix.Rotation(math.pi / 2, 4, "Z") @ Vector((-W_ / 2000, -D_ / 2000, 0))
     root = ep.emit("Epilog_FusionEdge24", col, eloc, math.pi / 2)
     fb = bpy.data.fonts.get("Roboto-Bold") or bpy.data.fonts.load(bpy.path.abspath("//refs/branding/fonts/Roboto-Bold.ttf"))
