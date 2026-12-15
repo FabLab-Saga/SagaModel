@@ -1,7 +1,7 @@
 """Laser room (glazed room x 29.67-32.53, y 20.14-26.92). Re-runnable (collection "LaserRoom").
 
 Machines from the equipment list, models in build_machines.py:
-  Epilog Fusion Edge 24 (1055x834x967 incl. stand, white + navy band), 2x Glowforge Pro HD (965x527x211), Glowforge Aura (556x521x127),
+  Epilog Fusion Edge 24 (1055x834x967 incl. stand, white + navy band), 2x Glowforge Pro HD (965x527x210), Glowforge Aura (556x521x127),
   xTool F1 Ultra (253x373x493 upright galvo tower, green shield).
 Layout (user brief 2026-10-08: material storage + work surfaces, lots of room):
   - SSW glass: one 4.86 m profile laser bench (y 20.24-25.10, 0.70 deep, 0.78 high) carrying the Glowforges and
@@ -148,7 +148,7 @@ def machines(col):
     gp = mach["glowforge_pro"]
     pos = {}
     y = BY0 + 0.07
-    for name, model, w, d in (("Glowforge_ProHD_1", gp(), 0.965, 0.527), ("Glowforge_ProHD_2", gp(), 0.965, 0.527),
+    for name, model, w, d in (("Glowforge_ProHD_1", gp(working=True), 0.965, 0.527), ("Glowforge_ProHD_2", gp(), 0.965, 0.527),
                               ("Glowforge_Aura", mach["glowforge_aura"](), 0.556, 0.521),
                               ("xTool_F1_Ultra", xtool_wiki(), 0.253, 0.373)):
         cy = y + w / 2

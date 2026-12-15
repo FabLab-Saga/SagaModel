@@ -133,8 +133,13 @@ def glowforge_job(col):
         p.box(SCORE, x0, x0 + 0.10, y0 + r * 0.0055, y0 + r * 0.0055 + 0.004, zt, zt + 0.0003)
     alu = mat("Glowforge_Gantry", "#C9CCCE", 0.35, metal=0.8)
     gx = x0 + 0.05                                                   # gantry + head over the job
-    p.box(alu, gx - 0.012, gx + 0.012, 0.055, 0.40, 0.120, 0.140)
-    p.box(mat("Glowforge_Head", "#2B2D30", 0.45), gx - 0.03, gx + 0.03, y0 + 0.03, y0 + 0.08, 0.075, 0.135, bevel=0.004)
+    # Cross-rail spans the two side guides. The lens is over the last engraved line.
+    gy = y0 + 8 * 0.0055 + 0.002
+    head = mat("Glowforge_Head", "#2B2D30", 0.45)
+    p.box(alu, 0.054, 0.911, gy+0.007, gy+0.027, 0.157, 0.180, bevel=0.002)
+    p.box(head, gx-0.03, gx+0.03, gy-0.027, gy+0.025, 0.083, 0.185, bevel=0.004)
+    p.cyl(alu, (gx, gy, 0.069), (gx, gy, 0.084), 0.013, seg=16)
+    p.cyl(head, (gx, gy, 0.067), (gx, gy, 0.070), 0.007, seg=16)
     led = mat("Glowforge_InnerLight", "#EAF4FF", 0.3, emit=6.0)        # running: the bed lights are on
     for y in (0.052, 0.398):
         p.box(led, 0.08, 0.885, y - 0.002, y + 0.002, 0.175, 0.18)
@@ -146,14 +151,13 @@ def prusa_jobs(col):
     zx = eval(re.search(r"PRUSA_ZX = (\{[^}]*\})", open(HERE + "build_print_farm.py").read())[1])
     tag = {}
     exec(open(HERE + "saga_tag.py").read(), tag)
-    BEDZ, NX, NY = 0.064, 0.245, 0.24                                # PEI top, nozzle x/y (prusa(): ex + 0.035, fy - 0.07)
+    BEDZ, NX, NY = 0.064, 0.245, 0.24                                # PEI and fixed job centres; the carriage follows the rim
     for no, fil, kind in ((1, "Orange", "enclosure"), (3, "Green", "vase"), (4, "Yellow", "tags"), (6, "Blue", "hex")):
         f = frame(f"Prusa_MK3S_{no:02d}")
         if not f:
             continue
         H = zx.get(no, 0.20) - 0.05 - BEDZ                           # print height = nozzle tip above the sheet
         m = bpy.data.materials.get(f"Filament_{fil}") or mat(f"Filament_{fil}", "#888888", 0.4)
-        inner = mat(f"Print_Shadow_{fil}", "#1E1E1E", 0.8)
         p = Part()
         z = BEDZ
         if kind == "enclosure":                                     # 90 x 60 x 60 box shell, walls 2 mm, half printed
@@ -166,8 +170,16 @@ def prusa_jobs(col):
                 for sy in (-1, 1):
                     p.cyl(m, (NX + sx * 0.036, NY + sy * 0.021, z), (NX + sx * 0.036, NY + sy * 0.021, z + h), 0.004, seg=12)
         elif kind == "vase":                                         # spiral vase, 60 of 120 mm printed
-            p.cyl(m, (NX, NY, z), (NX, NY, z + H - 0.0003), 0.042, seg=48)
-            p.cyl(inner, (NX, NY, z + H - 0.0003), (NX, NY, z + H - 0.0001), 0.0405, seg=48)
+            # True hollow mouth at the existing rim, with the nozzle over the right wall.
+            rings=[];bm=p.bm(m)
+            for r,h in ((.042,z),(.042,z+H-.0003),(.0405,z+H-.0003),(.0405,z+.0015)):
+                rings.append([bm.verts.new((NX+r*math.cos(i*math.tau/48),NY+r*math.sin(i*math.tau/48),h)) for i in range(48)])
+            for u,v in zip(rings,rings[1:]):
+                for i in range(48):bm.faces.new((u[i-1],u[i],v[i],v[i-1]))
+            bm.faces.new(rings[0][::-1]);bm.faces.new(rings[-1])
+            # Existing shadow material now lines the actual floor inside the part.
+            inner = mat(f"Print_Shadow_{fil}", "#1E1E1E", 0.8)
+            p.cyl(inner,(NX,NY,z+.00151),(NX,NY,z+.00161),.0404,seg=48)
         elif kind == "hex":                                          # finished batch of art-wall hex tiles
             for i in range(4):
                 for j in range(3):

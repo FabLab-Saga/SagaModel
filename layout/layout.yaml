@@ -1282,7 +1282,7 @@ items:
     kind: machine
     zone: main-lab
     pos: [22.502, 28.902]
-    z: 0.516
+    z: 0.518
     rot: 0
     size: [0.155, 0.128, 0.173]
     "on": lab.cuttercart
@@ -1342,7 +1342,7 @@ items:
     kind: machine
     zone: main-lab
     pos: [30.721, 27.46]
-    z: 0.756
+    z: 0.760
     rot: 180
     size: [0.518, 0.259, 0.342]
     "on": lab.sewingbench
@@ -1354,7 +1354,7 @@ items:
     kind: machine
     zone: main-lab
     pos: [30.071, 27.493]
-    z: 0.756
+    z: 0.760
     rot: 180
     size: [0.453, 0.285, 0.342]
     "on": lab.sewingbench
@@ -1366,7 +1366,7 @@ items:
     kind: machine
     zone: main-lab
     pos: [31.252, 27.405]
-    z: 0.756
+    z: 0.760
     rot: 180
     size: [0.451, 0.263, 0.542]
     "on": lab.sewingbench

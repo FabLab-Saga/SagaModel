@@ -196,7 +196,7 @@ def build():
     for i, yc in enumerate((26.98, 28.00)):          # packed up to leave y 28.55-29.55 for the cutter counter
         loc, rot = lib["placement"](XG + 0.25, yc, 0.95, 0.50, "+x")
         vinyl_stand().emit(f"VinylStand_{i + 1}", col, loc, rot)
-        put(mach["vinyl"](), f"Roland_VinylCutter_{i + 1}", col, loc, rot, (0.475, 0.22), 0.82, 0.851, 0.310)
+        put(mach["vinyl"](loaded=(i == 0)), f"Roland_VinylCutter_{i + 1}", col, loc, rot, (0.475, 0.22), 0.82, 0.851, 0.310)
 
     # ---- spine: two back-to-back 0.30 m shelf units with a birch-ply spine between
     lv = [0.10, 0.48, 0.86, 1.24, 1.62, 2.00]

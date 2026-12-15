@@ -78,7 +78,7 @@ def collector_bend(floor):
     q=Vector((-540,2594,914)); tangent=Vector((-115,0,112))
     bend(path[-1]+(path[-1]-path[-2]).normalized()*296,q-tangent,q)
     # X = inlet room Y minus table origin Y, Y = table origin X minus inlet room X.
-    port=Vector((16720-17679,24090-21500,1120))
+    port=Vector((16720-17679,24090-21720,1120))
     bend(q+tangent,port+Vector((198,0,0)),port+Vector((60,0,0)))
     path.append(port)
     return dict(floor,route=[tuple(v/10) for v in path])

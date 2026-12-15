@@ -213,7 +213,8 @@ def build():
         if what == "prusa":
             k = PRUSA_NO[(b, r)]
             put(mach["prusa"](M["spools"][(k * 3) % len(M["spools"])], zx=PRUSA_ZX.get(k, 0.20),
-                                  random_print=k not in PRUSA_ZX), f"Prusa_MK3S_{k:02d}", b, r,
+                                  random_print=k not in PRUSA_ZX,
+                                  tool_x={1: .289, 3: .2862}.get(k, .245)), f"Prusa_MK3S_{k:02d}", b, r,
                 0.50, 0.075)
         elif what == "cr200b":
             c += 1

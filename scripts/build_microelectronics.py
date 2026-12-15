@@ -143,39 +143,59 @@ def weller_we1010(m):
     black foam grip) in it. From the weller-tools.com product photo. Front at local y=0, x = width."""
     p = Part()
     blk = mat("Weller_Black", "#1B1C1E", 0.45)
-    flank = mat("Weller_BlueGrey", "#9FB9C4", 0.35)
+    flank = mat("Weller_BlueGrey", "#9CBAC4", 0.35)
     teal = mat("Weller_Teal", "#7FC4C9", 0.35)
     lcd = mat("Weller_LCD", "#B8CCD6", 0.2, emit=0.6)
     w, d, h = 0.120, 0.150, 0.098
-    p.box(blk, 0.0, w - 0.012, 0.0, d, 0.006, h, bevel=0.008)                          # housing
-    p.box(flank, w - 0.012, w, 0.010, d, 0.006, h - 0.004, bevel=0.004)                # blue-grey right flank
-    p.box(blk, 0.004, w - 0.004, 0.004, d - 0.004, 0.0, 0.008)                          # foot plinth
-    p.box(lcd, 0.018, 0.088, -0.001, 0.0, 0.050, 0.082)                                 # LCD
-    for z in (0.074, 0.058):                                                           # up/down buttons
-        p.box(m["grey"], 0.094, 0.108, -0.003, 0.0, z - 0.006, z + 0.006, bevel=0.002)
-    p.cyl(m["grey"], (0.101, -0.003, 0.038), (0.101, 0.0, 0.038), 0.007, seg=16)        # menu button
-    p.box(m["red"], 0.006, 0.016, -0.002, 0.0, 0.026, 0.040)                            # mains rocker
-    p.cyl(blk, (0.040, -0.020, 0.026), (0.040, 0.0, 0.026), 0.010, seg=16)              # iron socket + plug
+    # Sloping front on a folded lower housing; button triangles lie on the display plane.
+    wedge=[(0,16),(19,98),(142,98),(150,91),(150,13),(138,6),(10,6)]
+    mach['_profile'](p,blk,0,109,wedge,3)
+    mach['_profile'](p,flank,108,120,[(6,19),(24,94),(141,94),(150,86),(150,15),(139,6),(13,6)],4)
+    p.box(blk,.004,w-.004,.004,d-.004,0,.008)
+    slope=math.atan2(82,19);sn,co=math.sin(slope),math.cos(slope)
+    def at(x,v,t):return (x,co*v-sn*t,16+sn*v+co*t)
+    def face(m,x,v,t,wide,high,thick):
+        mach['_bank'](p,m,*at(x,v,t),wide,high,thick,math.degrees(slope))
+    def caption(m,text,x,v,t,sz):mach['_mark'](p,m,text,*at(x,v,t),sz,math.degrees(slope))
+    face(m['grey'],48,50,0,77,37,2);face(lcd,48,50,1,72,33,1)
+    for v,sgn in ((58,1),(43,-1)):
+        mach['_skin'](p,flank,[[mach['_v'](at(98+dx,v+sgn*dz,t)) for dx,dz in ((-7,-5),(7,-5),(0,6))] for t in (-.2,2.2)])
+    mach['_shaft'](p,flank,at(98,27,-.1),at(98,27,2.1),6,20)
+    face(m['grey'],16,12,.2,15,18,2);face(blk,16,12,1.3,12,15,2);face(m['red'],16,16,2.4,8,1.8,.6)
+    mach['_shaft'](p,blk,(40,-20,26),(40,5,26),10,20)
+    mach['_socket'](p,m['steel'],40,26,[(-4,9),(-4,12),(2,12),(2,9)],24)
+    caption(blk,'350',47,54,1.7,24);caption(blk,'°C',74,59,1.7,8)
+    caption(blk,'350',47,39,1.7,8);caption(m['label'],'Weller',46,76,.4,12)
     # PH 70 safety rest to the right: base, sponge, spiral, iron
     bx = w + 0.025
-    p.box(blk, bx, bx + 0.10, 0.0, 0.16, 0.0, 0.030, bevel=0.006)
+    # Front lip spans 100 mm. The base tapers beside the neighbouring extractor.
+    outline = mach['_rounded_poly']([(bx,0),(bx+.100,0),(bx+.100,.033),
+              (bx+.093,.055),(bx+.093,.16),(bx,.16)],[.008]*6)
+    mach['_skin'](p,blk,[[(x,y,z) for x,y in outline] for z in (0,.030)])
     p.box(mat("Sponge_Yellow", "#E8C547", 0.9), bx + 0.015, bx + 0.085, 0.015, 0.085, 0.030, 0.040)
     p.cyl(blk, (bx + 0.05, 0.125, 0.030), (bx + 0.05, 0.125, 0.055), 0.022, seg=20)
-    p.cyl(m["steel"], (bx + 0.05, 0.120, 0.055), (bx + 0.05, 0.075, 0.150), 0.020, seg=18)        # spiral (as a sleeve)
+    # Open safety coil round the iron, swept on the original rest axis.
+    start=Vector((bx+.05,.120,.055)); end=Vector((bx+.05,.075,.150))
+    v=(end-start).normalized().cross(Vector((1,0,0)))
+    p.cyl(m['steel'],start,end+(end-start)*.32,.005,14)
+    coil=[start.lerp(end,i/88)+.018*(v*math.cos(i*math.tau/11)+Vector((math.sin(i*math.tau/11),0,0))) for i in range(89)]
+    mach['_tube'](p,m['steel'],coil,.002,seg=7,step=.006)
     p.cyl(blk, (bx + 0.05, 0.072, 0.152), (bx + 0.05, 0.064, 0.170), 0.024, seg=18)               # funnel top
     p.cyl(blk, (bx + 0.05, 0.060, 0.175), (bx + 0.05, 0.020, 0.250), 0.014, seg=14)               # foam grip
     p.cyl(teal, (bx + 0.05, 0.020, 0.250), (bx + 0.05, 0.000, 0.290), 0.010, seg=14)              # teal sleeve
     p.cyl(m["steel"], (bx + 0.05, 0.125, 0.040), (bx + 0.05, 0.110, 0.070), 0.0035, seg=8)        # tip in the spiral
-    for k in range(5):                                                                 # cable to the socket
-        a = (bx + 0.05 - k * 0.03, 0.000 + 0.004 * k, 0.290 - 0.055 * k)
-        b = (bx + 0.05 - (k + 1) * 0.03, 0.000 + 0.004 * (k + 1), max(0.020, 0.290 - 0.055 * (k + 1)))
-        p.cyl(blk, a, b, 0.0028, seg=6)
+    # Exit through a strain relief, loop round the rest and return to the front socket.
+    mach['_wire'](p,blk,[(195,1,288),(173,-9,288),(142,-14,252),(130,-14,143),
+                         (122,-14,50),(93,-15,9),(53,-16,11),(40,-17,26)],2.8,10)
+    for y in range(52,133,9):mach['_block'](p,blk,119,120.1,y,y+4,13,23)
+    mach['_shaft'](p,blk,(195,65,168),(195,58,180),11,16)
+    for y in range(27,81,12):mach['_block'](p,blk,160,230,y,y+1,39.8,40.2)
     return p
 
 
 def zd915(m):
     """ZD-915 desoldering station ("AliExpress special", Magnús; ZD-915 is my stand-in pick): beige-grey steel box
-    130 W x 225 D x 158 H (retail listing), rounded front bezel with a green LCD and three grey arrow buttons, red power
+    130 W x 225 D x 158 H (legacy estimate, installed model unknown), rounded front bezel with a green LCD and three grey arrow buttons, red power
     button, gun socket and white air knob below; black cradle on the left flank holding the beige pistol-grip
     desoldering gun. From the eleshop.eu product photo. Front at local y=0."""
     p = Part()
@@ -184,10 +204,19 @@ def zd915(m):
     blk = m["black"]
     w, d, h = 0.130, 0.225, 0.158
     p.box(beige, 0.0, w, 0.008, d, 0.0, h, bevel=0.004)                                 # case
-    p.box(beige, 0.006, w - 0.006, 0.0, 0.010, 0.006, h - 0.006, bevel=0.008)           # front bezel
-    p.box(lcd, 0.025, 0.095, -0.001, 0.0, 0.098, 0.135)                                 # LCD
-    for z in (0.090, 0.072, 0.054):
-        p.box(m["grey"], 0.100, 0.118, -0.003, 0.0, z - 0.006, z + 0.006, bevel=0.002)
+    def front(m,sections):
+        mach['_skin'](p,m,[[mach['_v']((x,y,z)) for x,z in mach['_rr'](l,r,b,t,rad)] for l,r,b,t,rad,y in sections])
+    front(beige,[(0,130,0,158,9,18),(0,130,0,158,11,11),(3,127,2,157,14,6),(8,122,4,154,18,2),(16,114,8,151,19,0)])
+    outline=[(18,137),(112,137),(112,96),(93,48),(75,43),(48,43),(24,54),(18,96)]
+    path=mach['_rounded_poly'](outline,[6,6,9,9,6,6,10,10])
+    mach['_skin'](p,m['grey'],[[mach['_v']((65+(x-65)*r,y,91+(z-91)*r)) for x,z in path]
+                           for r,y in ((1,.2),(1,-.45),(.983,-.45),(.983,.2))],closed=True)
+    front(blk,[(23,107,96,132,5,.4),(23,107,96,132,5,-.6)])
+    p.box(lcd,.026,.104,-.001,0,.099,.129)
+    for x,z,s in ((96,87,'+'),(89,72,'-'),(82,57,'°C/°F')):
+        key=[(x-12,z-5),(x+5,z-5),(x+11,z+5),(x-9,z+5)]
+        mach['_skin'](p,m['grey'],[[mach['_v']((u,y,v)) for u,v in mach['_rounded_poly'](key,[2]*4)] for y in (.2,-2.7)])
+        mach['_mark'](p,m['label'],s,x,-2.93,z,5)
     p.cyl(m["red"], (0.025, -0.004, 0.022), (0.025, 0.0, 0.022), 0.008, seg=14)         # power
     p.cyl(m["steel"], (0.062, -0.012, 0.022), (0.062, 0.0, 0.022), 0.008, seg=14)       # gun socket
     p.cyl(blk, (0.100, -0.010, 0.022), (0.100, 0.0, 0.022), 0.013, seg=18)              # air knob
@@ -195,10 +224,26 @@ def zd915(m):
     # cradle on the left flank + gun resting in it, nose forward
     p.box(blk, -0.030, 0.0, 0.10, 0.16, 0.10, 0.125, bevel=0.004)
     p.box(beige, -0.075, -0.020, 0.06, 0.19, 0.105, 0.135, bevel=0.010)                 # gun body
-    p.box(beige, -0.068, -0.030, 0.15, 0.19, 0.025, 0.110, bevel=0.010)                 # grip
+    mach['_profile'](p,beige,-70,-29,[(145,113),(147,86),(161,34),(156,26),
+                                (158,22),(196,22),(199,32),(188,107)],4)
+    for y,z in ((153,63),(156,52),(159,41)):
+        mach['_shaft'](p,blk,(-69,y,z),(-30,y,z),2.5,10)
     p.cyl(m["steel"], (-0.048, 0.06, 0.122), (-0.048, -0.02, 0.122), 0.008, seg=12)     # barrel + tip
     p.cyl(m["steel"], (-0.048, -0.02, 0.122), (-0.048, -0.045, 0.118), 0.003, seg=8)
-    p.cyl(blk, (-0.049, 0.19, 0.03), (0.06, 0.20, 0.0), 0.004, seg=6)                   # hose/cable
+    mach['_wire'](p,blk,[(-49,183,30),(-49,194,10),(-35,151,7),(-20,85,8),
+                         (-15,11,8),(2,-25,8),(38,-32,10),(62,-24,21),(62,-10,22)],3.7,9)
+    # Separate solder reservoir, saddle and front coupling.
+    tube=mach['_socket'];metal=m['steel']
+    tube(p,blk,-48,122,[(47,10),(47,15),(64,16),(64,10)])
+    tube(p,metal,-48,135,[(70,8),(70,12),(137,12),(137,8)])
+    for y in (72,128):tube(p,blk,-48,135,[(y,11),(y,14),(y+6,14),(y+6,11)])
+    mach['_block'](p,blk,-64,-33,128,153,74,97,3)
+    mach['_block'](p,blk,-76,-18,79,99,96,106,2)
+    mach['_block'](p,blk,-31,-17,85,117,94,114,2)
+    for i in range(13):mach['_block'](p,blk,129.7,130.1,51+i*11,56+i*11,54,127)
+    tube(p,metal,62,22,[(-14,7),(-14,11),(-3,11),(-3,7)])
+    mach['_mark'](p,blk,'350',59,-1.3,117,25)
+    for y in range(38,169,10):mach['_block'](p,blk,-.15,.5,y,y+5,50,98)
     return p
 
 
